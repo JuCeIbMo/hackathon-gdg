@@ -2,7 +2,8 @@ import { supabase } from './supabase';
 import { feedFilterToParams, type FeedFilter } from '@/lib/feed';
 import { sortByDistance } from '@/lib/geo';
 import { getOriginOrTarija } from '@/lib/location';
-import type { PetCard, ResolutionType } from '@/types';
+import type { Pet, PetCard, ResolutionType } from '@/types';
+import type { PetFormValues } from '@/lib/petForm';
 
 export async function listPetCards(f: FeedFilter): Promise<PetCard[]> {
   const { statuses, search } = feedFilterToParams(f);
@@ -53,4 +54,48 @@ export async function resolvePet(id: string, resolution: ResolutionType): Promis
     .update({ status: 'resolved', resolved_at: new Date().toISOString(), resolution_type: resolution })
     .eq('id', id);
   if (error) throw error;
+}
+
+function toRow(v: PetFormValues, photos: string[]) {
+  const nul = (s?: string) => (s && s.trim() ? s.trim() : null);
+  return {
+    name: v.name.trim(),
+    species: v.species,
+    status: v.status,
+    description: v.description.trim(),
+    location_text: v.location_text.trim(),
+    contact_phone: v.contact_phone.trim(),
+    breed: nul(v.breed),
+    age: nul(v.age),
+    gender: v.gender ?? null,
+    size: v.size ?? null,
+    lat: v.lat ?? null,
+    lng: v.lng ?? null,
+    contact_phone2: nul(v.contact_phone2),
+    contact_email: nul(v.contact_email),
+    instagram: nul(v.instagram),
+    facebook: nul(v.facebook),
+    photos,
+  };
+}
+
+export async function createPet(v: PetFormValues, photos: string[]): Promise<Pet> {
+  const uid = await currentUserId();
+  const { data, error } = await supabase
+    .from('pets')
+    .insert({
+      ...toRow(v, photos),
+      owner_id: uid,
+      lost_at: v.status === 'lost' ? new Date().toISOString() : null,
+    })
+    .select('*')
+    .single();
+  if (error) throw error;
+  return data as Pet;
+}
+
+export async function updatePet(id: string, v: PetFormValues, photos: string[]): Promise<Pet> {
+  const { data, error } = await supabase.from('pets').update(toRow(v, photos)).eq('id', id).select('*').single();
+  if (error) throw error;
+  return data as Pet;
 }
