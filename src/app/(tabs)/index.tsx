@@ -1,33 +1,22 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Image } from 'expo-image';
+import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { listPetCards } from '@/api/pets';
 import { PetCard } from '@/components/PetCard';
-import { PetPoster } from '@/components/PetPoster';
-import PetMap from '@/components/map/PetMap';
 import { StatusChips } from '@/components/StatusChips';
-import { Badge } from '@/components/ui/Badge';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { PetCardSkeleton } from '@/components/ui/Skeleton';
 import { requireAuth, useAuth } from '@/auth/AuthProvider';
 import { TARIJA_CENTER } from '@/lib/constants';
 import { distanceKm, formatDistance } from '@/lib/geo';
-import { SPECIES_LABEL, STATUS_COLOR, STATUS_LABEL } from '@/lib/labels';
 import { getOriginOrTarija } from '@/lib/location';
 import { timeAgo } from '@/lib/time';
 import type { FeedFilter } from '@/lib/feed';
 import type { PetCard as PetCardType } from '@/types';
 import { theme } from '@/theme';
-
-const LEGEND = [
-  { label: 'Perdida', color: theme.colors.lost },
-  { label: 'Encontrada', color: theme.colors.found },
-  { label: 'Adopción', color: theme.colors.adoption },
-];
 
 /** Titular emocional: el caso "perdida" más reciente. Si no hay, uno neutro. */
 function headline(pets: PetCardType[], dist: (p: PetCardType) => number | undefined) {
@@ -48,8 +37,6 @@ export default function Home() {
   const [status, setStatus] = useState<FeedFilter['status']>('all');
   const [text, setText] = useState('');
   const [search, setSearch] = useState('');
-  const [view, setView] = useState<'map' | 'list'>(Platform.OS === 'web' ? 'map' : 'list');
-  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   useEffect(() => {
     const t = setTimeout(() => setSearch(text), 300);
@@ -72,9 +59,7 @@ export default function Home() {
     return [...data].sort((a, b) => (dist(a) ?? Infinity) - (dist(b) ?? Infinity));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pets.data, origin]);
-  const selected = list.find((p) => p.id === selectedId) ?? null;
   const hero = headline(pets.data ?? [], dist);
-  const openPet = (id: string) => router.push(`/pet/${id}` as any);
   const publish = () => requireAuth(router, session, '/create-pet') && router.push('/create-pet' as any);
 
   const search_ = (
@@ -93,14 +78,6 @@ export default function Home() {
           <Ionicons name="close-circle" size={18} color={theme.palette.muted} />
         </Pressable>
       )}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={view === 'map' ? 'Ver como lista' : 'Ver mapa'}
-        onPress={() => setView(view === 'map' ? 'list' : 'map')}
-        style={s.toggle}
-      >
-        <Ionicons name={view === 'map' ? 'list' : 'map'} size={18} color={theme.palette.ink} />
-      </Pressable>
     </View>
   );
 
@@ -111,9 +88,7 @@ export default function Home() {
     </Pressable>
   );
 
-  // ---------- Vista lista (también móvil nativo) ----------
-  if (view === 'list') {
-    return (
+  return (
       <View style={s.root}>
         <FlatList
           data={pets.isLoading ? [] : list}
@@ -124,7 +99,17 @@ export default function Home() {
                 <Text style={s.brandText}>Roquito</Text>
                 {aiButton}
               </View>
-              {search_}
+              <Pressable accessibilityRole="link" onPress={() => router.push('/map' as any)} style={s.hero}>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.heroTitle}>{hero.title}</Text>
+                  <Text style={s.heroSub}>{hero.sub}</Text>
+                </View>
+                <View style={s.heroGo}>
+                  <Ionicons name="map" size={18} color="#fff" />
+                  <Text style={s.heroGoText}>Ver mapa</Text>
+                </View>
+              </Pressable>
+              <View style={{ paddingHorizontal: 16 }}>{search_}</View>
               <StatusChips value={status} onChange={setStatus} />
             </View>
           }
@@ -158,80 +143,6 @@ export default function Home() {
           <Text style={s.fabText}>Publicar</Text>
         </Pressable>
       </View>
-    );
-  }
-
-  // ---------- Vista mapa ----------
-  return (
-    <View style={s.root}>
-      <PetMap pets={list} selectedId={selectedId} onSelect={setSelectedId} />
-
-      <View style={[s.floatTop, { paddingTop: insets.top + 10 }]} pointerEvents="box-none">
-        <View style={s.hero}>
-          <Text style={s.heroTitle}>{hero.title}</Text>
-          <Text style={s.heroSub}>{hero.sub}</Text>
-        </View>
-        {search_}
-        <View style={s.legend}>
-          {LEGEND.map((l) => (
-            <View key={l.label} style={s.legendItem}>
-              <View style={[s.legendDot, { backgroundColor: l.color }]} />
-              <Text style={s.legendText}>{l.label}</Text>
-            </View>
-          ))}
-          {aiButton}
-        </View>
-      </View>
-
-      <Pressable accessibilityRole="button" accessibilityLabel="Publicar mascota" style={[s.fab, { bottom: selected ? 330 : 310 }]} onPress={publish}>
-        <Ionicons name="add" size={26} color="#fff" />
-        <Text style={s.fabText}>Publicar</Text>
-      </Pressable>
-
-      <View style={s.sheet}>
-        {selected ? (
-          <PetPoster pet={selected} distanceKm={dist(selected)} onClose={() => setSelectedId(null)} onOpen={() => openPet(selected.id)} />
-        ) : (
-          <>
-            <View style={s.grip} />
-            <Text style={s.sheetTitle}>Cerca de ti</Text>
-            <StatusChips value={status} onChange={setStatus} />
-            {pets.isLoading ? (
-              <ActivityIndicator color={theme.colors.primary} style={{ marginTop: 24 }} />
-            ) : list.length === 0 ? (
-              <Text style={s.none}>No hay publicaciones con este filtro.</Text>
-            ) : (
-              <ScrollView style={{ maxHeight: 160 }} showsVerticalScrollIndicator={false}>
-                {list.map((p) => {
-                  const d = dist(p);
-                  return (
-                    <Pressable key={p.id} style={s.row} onPress={() => setSelectedId(p.id)} accessibilityRole="button">
-                      {p.cover_url ? (
-                        <Image source={{ uri: p.cover_url }} style={[s.thumb, { borderColor: STATUS_COLOR[p.status] }]} contentFit="cover" />
-                      ) : (
-                        <View style={[s.thumb, s.thumbEmpty, { borderColor: STATUS_COLOR[p.status] }]}>
-                          <Ionicons name="paw" size={22} color="#E5D8CC" />
-                        </View>
-                      )}
-                      <View style={{ flex: 1, gap: 3 }}>
-                        <View style={s.rowTitle}>
-                          <Text style={s.rowName} numberOfLines={1}>{p.name}</Text>
-                          <Badge label={STATUS_LABEL[p.status]} color={STATUS_COLOR[p.status]} />
-                        </View>
-                        <Text style={s.rowMeta} numberOfLines={1}>
-                          {SPECIES_LABEL[p.species]} · {p.location_text} · {timeAgo(p.created_at)}
-                        </Text>
-                      </View>
-                      {d !== undefined && <Text style={s.rowDist}>{formatDistance(d)}</Text>}
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
-            )}
-          </>
-        )}
-      </View>
-    </View>
   );
 }
 
@@ -239,9 +150,12 @@ const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: theme.palette.canvas },
   floatTop: { zIndex: 10, position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: 12, gap: 8 },
   hero: {
+    flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 16,
     backgroundColor: '#FFFBEA', borderWidth: 2, borderColor: theme.palette.ink, borderRadius: theme.radius.lg,
     paddingVertical: 12, paddingHorizontal: 14, ...theme.shadow.card,
   },
+  heroGo: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: theme.palette.ink, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 99 },
+  heroGoText: { color: '#fff', fontWeight: '800', fontSize: theme.font.sm },
   heroTitle: { fontFamily: theme.fontFamily.display, fontSize: 22, lineHeight: 26, fontWeight: '700', color: theme.palette.ink, letterSpacing: -0.5 },
   heroSub: { fontSize: theme.font.sm, color: theme.palette.inkSoft, marginTop: 4 },
   search: {

@@ -1,10 +1,6 @@
-import { Screen } from '@/components/Screen';
-import { EmptyState } from '@/components/EmptyState';
+import MapExplorer from '@/components/MapExplorer';
 
+/** Pestaña Mapa: pines con la foto de cada mascota, cartel al tocarlos y lista cercana. */
 export default function MapTab() {
-  return (
-    <Screen title="Mapa">
-      <EmptyState icon="map-outline" title="Mapa en preparación" hint="Pronto verás aquí las mascotas cerca de ti." />
-    </Screen>
-  );
+  return <MapExplorer />;
 }

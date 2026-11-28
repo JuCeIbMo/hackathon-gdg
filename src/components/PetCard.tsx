@@ -7,6 +7,7 @@ import { SPECIES_LABEL, STATUS_COLOR, STATUS_LABEL } from '@/lib/labels';
 import { formatDistance } from '@/lib/geo';
 import { timeAgo } from '@/lib/time';
 import { Badge } from '@/components/ui/Badge';
+import { ShareButton } from '@/components/ui/ShareButton';
 import { theme } from '@/theme';
 
 type Props = { pet: PetCardType; distanceKm?: number };
@@ -30,6 +31,9 @@ export function PetCard({ pet, distanceKm }: Props) {
         )}
         <View style={s.badgeSlot}>
           <Badge label={STATUS_LABEL[pet.status]} color={color} onPhoto />
+        </View>
+        <View style={s.shareSlot}>
+          <ShareButton pet={pet} compact />
         </View>
         {distanceKm !== undefined && (
           <View style={s.distance}>
@@ -76,6 +80,7 @@ const s = StyleSheet.create({
   photoWrap: { position: 'relative' },
   photo: { width: '100%', aspectRatio: 4 / 3, backgroundColor: '#F3EBE2' },
   noPhoto: { alignItems: 'center', justifyContent: 'center' },
+  shareSlot: { position: 'absolute', right: 12, bottom: 12 },
   badgeSlot: { position: 'absolute', top: 12, left: 12 },
   distance: {
     position: 'absolute', top: 12, right: 12, flexDirection: 'row', alignItems: 'center', gap: 4,

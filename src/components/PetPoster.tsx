@@ -6,6 +6,7 @@ import { SPECIES_LABEL, STATUS_COLOR } from '@/lib/labels';
 import { formatDistance } from '@/lib/geo';
 import { petContactMessage, whatsappUrl } from '@/lib/contact';
 import { timeAgo } from '@/lib/time';
+import { ShareButton } from '@/components/ui/ShareButton';
 import { theme } from '@/theme';
 
 const TITLE = { lost: 'SE BUSCA', found: 'ENCONTRADA', adoption: 'EN ADOPCIÓN', resolved: 'RESUELTA' } as const;
@@ -55,6 +56,7 @@ export function PetPoster({ pet, distanceKm, onClose, onOpen }: Props) {
             <Text style={s.btnText}>WhatsApp</Text>
           </Pressable>
         )}
+        <ShareButton pet={pet} />
         <Pressable style={[s.btn, { backgroundColor: theme.palette.ink }]} onPress={onOpen} accessibilityRole="button">
           <Text style={s.btnText}>Ver todo</Text>
         </Pressable>
