@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { enableWebPush, pushPermission, type PushResult } from '@/api/push';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
@@ -22,6 +23,11 @@ export default function ProfileTab() {
   const router = useRouter();
   const { session, profile, loading, signOut } = useAuth();
   const [error, setError] = useState<string | null>(null);
+  const [push, setPush] = useState<PushResult | 'idle'>(() => {
+    const p = pushPermission();
+    return p === 'granted' ? 'granted' : p === 'denied' ? 'denied' : p === 'unsupported' ? 'unsupported' : 'idle';
+  });
+  const [pushBusy, setPushBusy] = useState(false);
   const mine = useQuery({ queryKey: ['my-pets', session?.user.id], queryFn: listMyPets, enabled: !!session });
 
   async function logout() {
@@ -30,6 +36,18 @@ export default function ProfileTab() {
       await signOut();
     } catch {
       setError('No pudimos cerrar tu sesión. Intenta de nuevo.');
+    }
+  }
+
+  async function activateAlerts() {
+    setPushBusy(true);
+    setError(null);
+    try {
+      setPush(await enableWebPush());
+    } catch {
+      setError('No pudimos activar las alertas. Intenta de nuevo.');
+    } finally {
+      setPushBusy(false);
     }
   }
 
@@ -70,6 +88,28 @@ export default function ProfileTab() {
             </View>
           ))}
         </View>
+        <View style={s.card}>
+          <View style={[s.row, { paddingVertical: 14 }]}>
+            <Ionicons name="notifications-outline" size={20} color={theme.colors.primary} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={s.alertTitle}>Activar alertas</Text>
+              <Text style={s.alertHint}>
+                {push === 'granted'
+                  ? 'Alertas activadas en este dispositivo.'
+                  : push === 'denied'
+                    ? 'Recibirás las alertas dentro de la app'
+                    : push === 'unsupported'
+                      ? 'Este navegador no admite alertas push. Las verás dentro de la app.'
+                      : 'Entérate al instante de posibles coincidencias y avistamientos.'}
+              </Text>
+            </View>
+          </View>
+          {(push === 'idle') && (
+            <View style={{ paddingBottom: 14 }}>
+              <Button icon="notifications" label="Activar alertas" onPress={activateAlerts} busy={pushBusy} />
+            </View>
+          )}
+        </View>
         <View style={{ gap: 10 }}>
           <Button icon="add-circle-outline" label="Crear publicación" onPress={() => router.push('/create-pet' as any)} />
           <Button variant="outline" icon="albums-outline" label="Mis publicaciones" onPress={() => router.push('/my-pets' as any)} />
@@ -93,5 +133,7 @@ const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 },
   divider: { borderBottomWidth: 1, borderBottomColor: '#F3F4F6' },
   rowText: { fontSize: 15, color: '#111827', flexShrink: 1 },
+  alertTitle: { fontSize: 15, fontWeight: '700', color: '#111827' },
+  alertHint: { fontSize: 13, color: '#6B7280' },
   error: { color: theme.colors.lost, textAlign: 'center', fontSize: 14 },
 });

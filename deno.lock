@@ -57,6 +57,7 @@
         "npm:react@19.3.0",
         "npm:supabase@^2.122.1",
         "npm:typescript@~6.0.3",
+        "npm:web-push@4",
         "npm:zod@^4.6.7"
       ]
     }

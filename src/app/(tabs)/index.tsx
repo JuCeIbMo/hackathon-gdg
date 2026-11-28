@@ -6,6 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { listPetCards } from '@/api/pets';
 import { PetCard } from '@/components/PetCard';
+import { NotificationBell } from '@/components/NotificationBell';
 import { StatusChips } from '@/components/StatusChips';
 import { EmptyState } from '@/components/EmptyState';
 import { requireAuth, useAuth } from '@/auth/AuthProvider';
@@ -56,10 +57,19 @@ export default function Home() {
           </View>
           <Text style={s.brandText}>Roquito</Text>
         </View>
-        <Pressable accessibilityRole="button" style={s.aiBtn} onPress={() => router.push('/ai-match' as any)}>
-          <Ionicons name="sparkles" size={16} color="#fff" />
-          <Text style={s.aiText}>Buscar con IA</Text>
-        </Pressable>
+        <View style={s.actions}>
+          <Pressable accessibilityRole="button" style={s.aiBtn} onPress={() => router.push('/ai-match' as any)}>
+            <Ionicons name="sparkles" size={16} color="#fff" />
+            <Text style={s.aiText}>Buscar con IA</Text>
+          </Pressable>
+          {session ? (
+            <NotificationBell />
+          ) : (
+            <Pressable accessibilityRole="button" style={s.loginBtn} onPress={() => router.push('/login' as any)}>
+              <Text style={s.loginText}>Entrar</Text>
+            </Pressable>
+          )}
+        </View>
       </View>
       <View style={s.search}>
         <Ionicons name="search" size={18} color="#9CA3AF" />
@@ -149,6 +159,9 @@ const s = StyleSheet.create({
   brand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   logo: { width: 34, height: 34, borderRadius: 10, backgroundColor: theme.colors.primary, alignItems: 'center', justifyContent: 'center' },
   brandText: { fontSize: 24, fontWeight: '800', color: '#111827' },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  loginBtn: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999, borderWidth: 1, borderColor: theme.colors.primary },
+  loginText: { color: theme.colors.primary, fontWeight: '700', fontSize: 14 },
   aiBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: theme.colors.primary, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999 },
   aiText: { color: '#fff', fontWeight: '700', fontSize: 14 },
   search: {

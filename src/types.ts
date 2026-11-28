@@ -62,3 +62,17 @@ export type AiDescription = {
   collar: string;
   suggested_description: string;
 };
+
+export type NotificationType = 'match' | 'nearby_lost' | 'sighting' | 'found_report';
+
+export type AppNotification = {
+  id: string;
+  user_id: string;
+  type: NotificationType;
+  title: string;
+  body: string | null;
+  pet_id: string | null;
+  match_id: string | null;
+  read_at: string | null;
+  created_at: string;
+};

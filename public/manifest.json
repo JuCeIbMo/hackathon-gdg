@@ -1,0 +1,13 @@
+{
+  "name": "Roquito",
+  "short_name": "Roquito",
+  "description": "Mascotas perdidas y encontradas en Tarija",
+  "start_url": "/",
+  "display": "standalone",
+  "theme_color": "#F26B1D",
+  "background_color": "#FFFFFF",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
