@@ -63,6 +63,7 @@
     "db:start": "supabase start",
     "db:reset": "supabase db reset",
     "db:test": "supabase test db",
+    "demo:prepare": "node scripts/prepare-demo.mjs",
     "fn:serve": "supabase functions serve --env-file supabase/.env.local",
     "fn:test": "deno test -A supabase/functions",
     "build:web": "expo export -p web",
