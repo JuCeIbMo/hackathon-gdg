@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useAuth } from '@/auth/AuthProvider';
+import { authErrorMessage } from '@/auth/authErrorMessage';
 import { theme } from '@/theme';
 
 export default function Login() {
@@ -28,7 +29,7 @@ export default function Login() {
       else await signUp(name.trim(), email.trim(), password);
       done();
     } catch (e: any) {
-      setError(e?.message ?? 'No se pudo completar la acción.');
+      setError(authErrorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -39,7 +40,7 @@ export default function Login() {
     try {
       await signInWithGoogle();
     } catch (e: any) {
-      setError(e?.message ?? 'No se pudo continuar con Google.');
+      setError(authErrorMessage(e));
     }
   }
 

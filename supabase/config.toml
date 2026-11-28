@@ -337,7 +337,8 @@ skip_nonce_check = false
 email_optional = false
 
 [auth.external.google]
-enabled = true
+# Poner enabled = true solo con GOOGLE_CLIENT_ID y GOOGLE_SECRET reales (si no, el CLI falla).
+enabled = false
 client_id = "env(GOOGLE_CLIENT_ID)"
 secret = "env(GOOGLE_SECRET)"
 skip_nonce_check = true
