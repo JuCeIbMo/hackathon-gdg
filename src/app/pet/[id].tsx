@@ -25,7 +25,7 @@ const GENDER = { male: 'Macho', female: 'Hembra', unknown: 'Sin especificar' } a
 const SIZE = { small: 'Pequeño', medium: 'Mediano', large: 'Grande' } as const;
 
 export default function PetDetail() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, nuevo } = useLocalSearchParams<{ id: string; nuevo?: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const qc = useQueryClient();
@@ -33,6 +33,7 @@ export default function PetDetail() {
   const [width, setWidth] = useState(0);
   const [index, setIndex] = useState(0);
   const [sheet, setSheet] = useState<null | 'resolve' | 'delete' | 'sighting'>(null);
+  const [bannerClosed, setBannerClosed] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
   const pet = useQuery({ queryKey: ['pet', id], queryFn: () => getPetCard(id) });
@@ -97,6 +98,9 @@ export default function PetDetail() {
     }
   }
 
+  const showBanner = isOwner && !!nuevo && !bannerClosed;
+  const shareWa = `https://wa.me/?text=${encodeURIComponent(`${STATUS_LABEL[p.status]}: ${p.name} en ${p.location_text}. Ayúdanos a difundir 🐾 ${link}`)}`;
+
   const rows: [string, string | null][] = [
     ['Especie', SPECIES_LABEL[p.species]],
     ['Raza', p.breed],
@@ -140,6 +144,16 @@ export default function PetDetail() {
         </View>
 
         <View style={s.content}>
+          {showBanner && (
+            <View style={s.banner}>
+              <Pressable accessibilityLabel="Cerrar" onPress={() => setBannerClosed(true)} style={s.bannerClose}>
+                <Ionicons name="close" size={18} color={theme.palette.inkSoft} />
+              </Pressable>
+              <Text style={s.bannerTitle}>¡Publicado! Compártelo para que más vecinos lo vean</Text>
+              <Button variant="whatsapp" icon="logo-whatsapp" label="Compartir por WhatsApp" onPress={() => Linking.openURL(shareWa)} />
+              <Button variant="outline" icon="share-social-outline" label="Compartir publicación" onPress={share} />
+            </View>
+          )}
           <View style={s.badges}>
             <View style={[s.badge, { backgroundColor: STATUS_COLOR[p.status] }]}>
               <Text style={s.badgeText}>{STATUS_LABEL[p.status]}</Text>
@@ -318,6 +332,9 @@ const s = StyleSheet.create({
   matchRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
   matchPhoto: { width: 56, height: 56, borderRadius: 10, backgroundColor: theme.palette.line },
   noPhotoSmall: { alignItems: 'center', justifyContent: 'center' },
+  banner: { gap: 10, padding: 14, borderRadius: 14, backgroundColor: theme.palette.foundSoft, borderWidth: 1, borderColor: theme.colors.found },
+  bannerTitle: { fontFamily: theme.fontFamily.display, fontSize: 16, fontWeight: '700', color: theme.palette.ink, paddingRight: 28 },
+  bannerClose: { position: 'absolute', top: 8, right: 8, padding: 4, zIndex: 1 },
   contactRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 11 },
   actions: { gap: 10, marginTop: 14 },
   owner: { gap: 10, marginTop: 10 },

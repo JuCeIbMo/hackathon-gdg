@@ -92,7 +92,7 @@ export default function CreatePet() {
             void processPet(pet.id);
             qc.invalidateQueries({ queryKey: ['pets'] });
             qc.invalidateQueries({ queryKey: ['my-pets'] });
-            router.replace(`/pet/${pet.id}` as any);
+            router.replace(`/pet/${pet.id}?nuevo=1` as any);
           }}
         />
         </>
