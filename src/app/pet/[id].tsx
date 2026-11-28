@@ -14,6 +14,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { SightingForm } from '@/components/SightingForm';
 import { SightingTrail } from '@/components/SightingTrail';
 import { listSightings } from '@/api/sightings';
+import { listMatchesForPet } from '@/api/matches';
 import { mapsUrl, petContactMessage, whatsappUrl } from '@/lib/contact';
 import { SPECIES_LABEL, STATUS_COLOR, STATUS_LABEL } from '@/lib/labels';
 import { timeAgo } from '@/lib/time';
@@ -24,7 +25,7 @@ const GENDER = { male: 'Macho', female: 'Hembra', unknown: 'Sin especificar' } a
 const SIZE = { small: 'Pequeño', medium: 'Mediano', large: 'Grande' } as const;
 
 export default function PetDetail() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, nuevo } = useLocalSearchParams<{ id: string; nuevo?: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const qc = useQueryClient();
@@ -32,10 +33,13 @@ export default function PetDetail() {
   const [width, setWidth] = useState(0);
   const [index, setIndex] = useState(0);
   const [sheet, setSheet] = useState<null | 'resolve' | 'delete' | 'sighting'>(null);
+  const [bannerClosed, setBannerClosed] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
   const pet = useQuery({ queryKey: ['pet', id], queryFn: () => getPetCard(id) });
   const sightings = useQuery({ queryKey: ['sightings', id], queryFn: () => listSightings(id), enabled: pet.data?.status === 'lost' });
+  const isOwnerEarly = !!session && pet.data?.owner_id === session.user.id;
+  const matches = useQuery({ queryKey: ['pet-matches', id], queryFn: () => listMatchesForPet(id), enabled: isOwnerEarly && pet.data?.status === 'lost' });
   const resolve = useMutation({
     mutationFn: (r: ResolutionType) => resolvePet(id, r),
     onSuccess: () => {
@@ -94,6 +98,9 @@ export default function PetDetail() {
     }
   }
 
+  const showBanner = isOwner && !!nuevo && !bannerClosed;
+  const shareWa = `https://wa.me/?text=${encodeURIComponent(`${STATUS_LABEL[p.status]}: ${p.name} en ${p.location_text}. Ayúdanos a difundir 🐾 ${link}`)}`;
+
   const rows: [string, string | null][] = [
     ['Especie', SPECIES_LABEL[p.species]],
     ['Raza', p.breed],
@@ -137,6 +144,16 @@ export default function PetDetail() {
         </View>
 
         <View style={s.content}>
+          {showBanner && (
+            <View style={s.banner}>
+              <Pressable accessibilityLabel="Cerrar" onPress={() => setBannerClosed(true)} style={s.bannerClose}>
+                <Ionicons name="close" size={18} color={theme.palette.inkSoft} />
+              </Pressable>
+              <Text style={s.bannerTitle}>¡Publicado! Compártelo para que más vecinos lo vean</Text>
+              <Button variant="whatsapp" icon="logo-whatsapp" label="Compartir por WhatsApp" onPress={() => Linking.openURL(shareWa)} />
+              <Button variant="outline" icon="share-social-outline" label="Compartir publicación" onPress={share} />
+            </View>
+          )}
           <View style={s.badges}>
             <View style={[s.badge, { backgroundColor: STATUS_COLOR[p.status] }]}>
               <Text style={s.badgeText}>{STATUS_LABEL[p.status]}</Text>
@@ -181,6 +198,28 @@ export default function PetDetail() {
                 {p.instagram && <ContactRow icon="logo-instagram" text={p.instagram} />}
                 {p.facebook && <ContactRow icon="logo-facebook" text={p.facebook} />}
               </View>
+            </>
+          )}
+
+          {isOwner && p.status === 'lost' && (
+            <>
+              <Text style={s.section}>Posibles coincidencias ({matches.data?.length ?? 0})</Text>
+              {(matches.data ?? []).length === 0 ? (
+                <Text style={s.desc}>Aún no hay coincidencias. Te avisaremos cuando alguien reporte una mascota parecida.</Text>
+              ) : (
+                <View style={s.card}>
+                  {matches.data!.map((m, i, arr) => (
+                    <Pressable key={m.id} accessibilityRole="button" onPress={() => router.push(`/match/${m.id}` as any)} style={[s.matchRow, i < arr.length - 1 && s.infoDivider]}>
+                      {m.photo ? <Image source={{ uri: m.photo }} style={s.matchPhoto} contentFit="cover" /> : <View style={[s.matchPhoto, s.noPhotoSmall]}><Ionicons name="paw" size={22} color={theme.palette.line} /></View>}
+                      <View style={{ flex: 1 }}>
+                        <Text style={s.infoVal}>{m.score}% de coincidencia</Text>
+                        <Text style={s.lineText}>{m.status === 'confirmed' ? 'Confirmada' : 'Por revisar'}</Text>
+                      </View>
+                      <Ionicons name="chevron-forward" size={18} color={theme.palette.inkSoft} />
+                    </Pressable>
+                  ))}
+                </View>
+              )}
             </>
           )}
 
@@ -290,6 +329,12 @@ const s = StyleSheet.create({
   infoVal: { color: theme.palette.ink, fontSize: 14, fontWeight: '600' },
   section: { fontFamily: theme.fontFamily.display, fontSize: 17, fontWeight: '700', color: theme.palette.ink, letterSpacing: -0.4, marginTop: 14 },
   desc: { fontSize: 15, lineHeight: 22, color: theme.palette.ink },
+  matchRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
+  matchPhoto: { width: 56, height: 56, borderRadius: 10, backgroundColor: theme.palette.line },
+  noPhotoSmall: { alignItems: 'center', justifyContent: 'center' },
+  banner: { gap: 10, padding: 14, borderRadius: 14, backgroundColor: theme.palette.foundSoft, borderWidth: 1, borderColor: theme.colors.found },
+  bannerTitle: { fontFamily: theme.fontFamily.display, fontSize: 16, fontWeight: '700', color: theme.palette.ink, paddingRight: 28 },
+  bannerClose: { position: 'absolute', top: 8, right: 8, padding: 4, zIndex: 1 },
   contactRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 11 },
   actions: { gap: 10, marginTop: 14 },
   owner: { gap: 10, marginTop: 10 },

@@ -15,6 +15,7 @@ import { Toast } from '@/components/Toast';
 import { PetForm } from '@/components/PetForm';
 import { EmptyState } from '@/components/EmptyState';
 import { Button } from '@/components/Button';
+import { VerificationAction } from '@/components/VerificationAction';
 import { theme } from '@/theme';
 
 export default function CreatePet() {
@@ -67,7 +68,10 @@ export default function CreatePet() {
         <ActivityIndicator style={{ marginTop: 40 }} color={theme.colors.primary} />
       ) : profile?.verification_status !== 'verified' ? (
         <EmptyState icon="shield-checkmark-outline" title="Verifica tu cuenta para publicar" hint="Para cuidar a la comunidad y evitar estafas, solo las cuentas verificadas pueden publicar. Tu verificación aún no está aprobada.">
-          <View style={{ marginTop: 12 }}><Button variant="outline" label="Volver" onPress={back} /></View>
+          <View style={{ marginTop: 12, gap: 10 }}>
+            <VerificationAction />
+            <Button variant="outline" label="Volver" onPress={back} />
+          </View>
         </EmptyState>
       ) : (
         <>
@@ -88,7 +92,7 @@ export default function CreatePet() {
             void processPet(pet.id);
             qc.invalidateQueries({ queryKey: ['pets'] });
             qc.invalidateQueries({ queryKey: ['my-pets'] });
-            router.replace(`/pet/${pet.id}` as any);
+            router.replace(`/pet/${pet.id}?nuevo=1` as any);
           }}
         />
         </>
