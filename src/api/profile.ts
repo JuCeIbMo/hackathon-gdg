@@ -14,7 +14,7 @@ export async function getMyProfile(): Promise<Profile> {
 }
 
 export async function updateMyProfile(
-  patch: Partial<Pick<Profile, 'name' | 'phone' | 'city'>>,
+  patch: Partial<Pick<Profile, 'name' | 'phone' | 'city' | 'home_lat' | 'home_lng' | 'alerts_enabled' | 'alert_radius_km'>>,
 ): Promise<Profile> {
   const { data: userData, error: userError } = await supabase.auth.getUser();
   if (userError || !userData.user) throw userError ?? new Error('Sin sesión');

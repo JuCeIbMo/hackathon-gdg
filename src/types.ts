@@ -48,6 +48,10 @@ export type Profile = {
   phone: string | null;
   city: string | null;
   verification_status: VerificationStatus;
+  home_lat: number | null;
+  home_lng: number | null;
+  alerts_enabled: boolean;
+  alert_radius_km: number;
   created_at: string;
 };
 

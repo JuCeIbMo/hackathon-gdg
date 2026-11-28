@@ -98,8 +98,15 @@ export async function createPushSender(env: (k: string) => string | undefined): 
   if (!pub || !priv) {
     return { send: () => Promise.reject(new Error('VAPID no configurado')) };
   }
-  const mod = (await import('npm:web-push@4')) as unknown as { default: WebPushLib };
-  const webpush = mod.default;
-  webpush.setVapidDetails(subject, pub, priv);
-  return { send: (sub, payload) => webpush.sendNotification(sub, payload) };
+  try {
+    const mod = (await import('npm:web-push@4')) as unknown as { default?: WebPushLib } & WebPushLib;
+    // Según el runtime, el módulo CJS llega en `default` o directamente en el namespace.
+    const webpush = mod.default ?? mod;
+    webpush.setVapidDetails(subject, pub, priv);
+    return { send: (sub, payload) => webpush.sendNotification(sub, payload) };
+  } catch (e) {
+    // Un push que no arranca nunca debe tumbar la función: la notificación en la app ya se guardó.
+    console.error('notify: web-push no disponible', e);
+    return { send: () => Promise.reject(new Error('web-push no disponible')) };
+  }
 }

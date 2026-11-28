@@ -26,6 +26,12 @@ where u.email in ('duena@roquito.dev', 'vecino@roquito.dev', 'admin@roquito.dev'
 update public.profiles set verification_status = 'verified'
 where email in ('duena@roquito.dev', 'vecino@roquito.dev', 'admin@roquito.dev');
 
+-- Demo de la alerta vecinal: duena y vecino viven en El Molino, a ~0,6 km entre sí, radio de 3 km
+update public.profiles set phone = '70012345', home_lat = -21.5350, home_lng = -64.7310, alerts_enabled = true, alert_radius_km = 3
+where email = 'duena@roquito.dev';
+update public.profiles set phone = '71123456', home_lat = -21.5300, home_lng = -64.7330, alerts_enabled = true, alert_radius_km = 3
+where email = 'vecino@roquito.dev';
+
 -- Publicaciones de ejemplo (fotos de dog.ceo, barrios reales de Tarija)
 insert into public.pets
   (owner_id, name, species, breed, age, gender, size, status, description, location_text,

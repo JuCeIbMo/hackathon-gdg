@@ -1,5 +1,6 @@
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { descriptionToText, type AiClient, type ImagePart } from '../_shared/ai.ts';
+import { formatDistance } from '../_shared/geo.ts';
 import { corsPreflight, json } from '../_shared/http.ts';
 import { notify, type PushSender } from '../_shared/notify.ts';
 import type { AiDescription } from '../_shared/types.ts';
@@ -49,25 +50,73 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
   let matches = 0;
   let alerted = 0;
 
+  // 1) Imágenes y descripción (la alerta usa el color; si la IA falla se alerta igual sin color).
+  let images: ImagePart[] = [];
+  let description = pet.ai_description as AiDescription | null;
   try {
-    matches = await runMatching(deps, pet);
+    images = await deps.fetchImages(pet.photos, 2);
+    if (!description) {
+      description = await ai.describePet(images);
+      const { error } = await db.from('pets').update({ ai_description: description }).eq('id', pet.id);
+      if (error) throw error;
+    }
   } catch (e) {
-    // La IA o el matching pueden fallar sin tumbar el resto (alertas vecinales).
-    console.error('process-pet: matching', e);
+    console.error('process-pet: descripción', e);
+  }
+
+  // 2) Alerta vecinal (no depende de la IA).
+  try {
+    alerted = await alertNeighbours(deps, pet, description);
+  } catch (e) {
+    console.error('process-pet: alerta vecinal', e);
+  }
+
+  // 3) Embedding y matching.
+  if (description) {
+    try {
+      matches = await runMatching(deps, pet, images, description);
+    } catch (e) {
+      // La IA o el matching pueden fallar sin tumbar el resto.
+      console.error('process-pet: matching', e);
+    }
   }
 
   return json({ matches, alerted });
 }
 
-async function runMatching(deps: Deps, pet: any): Promise<number> {
-  const { db, ai } = deps;
-  const images = await deps.fetchImages(pet.photos, 2);
-  let description = pet.ai_description as AiDescription | null;
-  if (!description) {
-    description = await ai.describePet(images);
-    const { error } = await db.from('pets').update({ ai_description: description }).eq('id', pet.id);
-    if (error) throw error;
+const SPECIES_ES: Record<string, string> = { dog: 'perro', cat: 'gato', other: 'mascota' };
+
+/** Avisa una sola vez a los vecinos cuyo radio cubre la ubicación de la mascota perdida. */
+async function alertNeighbours(deps: Deps, pet: any, description: AiDescription | null): Promise<number> {
+  if (pet.status !== 'lost' || pet.lat == null || pet.lng == null || pet.alerted_at) return 0;
+  const { db } = deps;
+  // Reserva atómica: si dos procesos corren a la vez, solo uno alerta.
+  const { data: claimed, error: claimErr } = await db
+    .from('pets').update({ alerted_at: new Date().toISOString() }).eq('id', pet.id).is('alerted_at', null).select('id');
+  if (claimErr) throw claimErr;
+  if (!claimed || claimed.length === 0) return 0;
+
+  const { data: near, error } = await db.rpc('profiles_within_radius', { lat: pet.lat, lng: pet.lng, exclude: pet.owner_id });
+  if (error) throw error;
+  const what = [SPECIES_ES[pet.species] ?? 'mascota', description?.colors?.[0]].filter(Boolean).join(' ');
+  let n = 0;
+  for (const p of (near ?? []) as { id: string; distance_km: number }[]) {
+    try {
+      await notify(db, deps.push, {
+        userId: p.id, type: 'nearby_lost', petId: pet.id,
+        title: `🚨 Se perdió ${pet.name}, ${what}, a ${formatDistance(p.distance_km)} de ti`,
+        body: 'Toca para ver la publicación y ayudar.',
+      });
+      n++;
+    } catch (e) {
+      console.error('process-pet: notificar vecino', e);
+    }
   }
+  return n;
+}
+
+async function runMatching(deps: Deps, pet: any, images: ImagePart[], description: AiDescription): Promise<number> {
+  const { db, ai } = deps;
   const embedding = await ai.embed(descriptionToText(description));
   const { error: embErr } = await db.from('pets').update({ embedding: toVector(embedding) }).eq('id', pet.id);
   if (embErr) throw embErr;

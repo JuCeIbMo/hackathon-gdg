@@ -6,6 +6,9 @@ import { useQuery } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '@/auth/AuthProvider';
 import { listMyPets } from '@/api/pets';
+import { updateMyProfile } from '@/api/profile';
+import { AlertSettings } from '@/components/AlertSettings';
+import { getCurrentLatLng } from '@/lib/location';
 import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
 import { SignInPrompt } from '@/components/SignInPrompt';
@@ -21,7 +24,8 @@ const VERIFICATION: Record<VerificationStatus, { label: string; color: string; b
 
 export default function ProfileTab() {
   const router = useRouter();
-  const { session, profile, loading, signOut } = useAuth();
+  const { session, profile, loading, signOut, refreshProfile } = useAuth();
+  const [onboarding, setOnboarding] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [push, setPush] = useState<PushResult | 'idle'>(() => {
     const p = pushPermission();
@@ -48,6 +52,29 @@ export default function ProfileTab() {
       setError('No pudimos activar las alertas. Intenta de nuevo.');
     } finally {
       setPushBusy(false);
+    }
+  }
+
+  async function activateNeighbourAlerts() {
+    setOnboarding(true);
+    setError(null);
+    try {
+      const pos = await getCurrentLatLng();
+      if (!pos) {
+        setError('No pudimos obtener tu ubicación. Permite el acceso o elígela en "Mi zona" más abajo.');
+        return;
+      }
+      await updateMyProfile({ home_lat: pos.lat, home_lng: pos.lng, alerts_enabled: true });
+      await refreshProfile();
+      try {
+        setPush(await enableWebPush());
+      } catch {
+        /* las alertas también se ven dentro de la app */
+      }
+    } catch {
+      setError('No pudimos activar las alertas vecinales. Intenta de nuevo.');
+    } finally {
+      setOnboarding(false);
     }
   }
 
@@ -80,6 +107,18 @@ export default function ProfileTab() {
             <Text style={[s.pillText, { color: v.color }]}>{v.label}</Text>
           </View>
         </View>
+        {profile && profile.home_lat == null && (
+          <View style={s.banner}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <Ionicons name="megaphone-outline" size={24} color={theme.colors.primary} />
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={s.alertTitle}>Activa las alertas vecinales</Text>
+                <Text style={s.alertHint}>Te avisamos si se pierde una mascota cerca de tu casa.</Text>
+              </View>
+            </View>
+            <Button label="Activar alertas vecinales" onPress={activateNeighbourAlerts} busy={onboarding} />
+          </View>
+        )}
         <View style={s.card}>
           {rows.map(([icon, text], i) => (
             <View key={icon} style={[s.row, i < rows.length - 1 && s.divider]}>
@@ -110,6 +149,7 @@ export default function ProfileTab() {
             </View>
           )}
         </View>
+        {profile && <AlertSettings key={`${profile.id}-${profile.home_lat}`} profile={profile} onSaved={refreshProfile} />}
         <View style={{ gap: 10 }}>
           <Button icon="add-circle-outline" label="Crear publicación" onPress={() => router.push('/create-pet' as any)} />
           <Button variant="outline" icon="albums-outline" label="Mis publicaciones" onPress={() => router.push('/my-pets' as any)} />
@@ -135,5 +175,6 @@ const s = StyleSheet.create({
   rowText: { fontSize: 15, color: '#111827', flexShrink: 1 },
   alertTitle: { fontSize: 15, fontWeight: '700', color: '#111827' },
   alertHint: { fontSize: 13, color: '#6B7280' },
+  banner: { gap: 12, padding: 14, borderRadius: 14, backgroundColor: '#FFF1E8', borderWidth: 1, borderColor: '#FFD8BF' },
   error: { color: theme.colors.lost, textAlign: 'center', fontSize: 14 },
 });
