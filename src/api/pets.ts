@@ -2,7 +2,7 @@ import { supabase } from './supabase';
 import { feedFilterToParams, type FeedFilter } from '@/lib/feed';
 import { sortByDistance } from '@/lib/geo';
 import { getOriginOrTarija } from '@/lib/location';
-import type { Pet, PetCard, ResolutionType } from '@/types';
+import type { AiDescription, Pet, PetCard, ResolutionType } from '@/types';
 import type { PetFormValues } from '@/lib/petForm';
 
 export async function listPetCards(f: FeedFilter): Promise<PetCard[]> {
@@ -79,13 +79,14 @@ function toRow(v: PetFormValues, photos: string[]) {
   };
 }
 
-export async function createPet(v: PetFormValues, photos: string[]): Promise<Pet> {
+export async function createPet(v: PetFormValues, photos: string[], aiDescription?: AiDescription | null): Promise<Pet> {
   const uid = await currentUserId();
   const { data, error } = await supabase
     .from('pets')
     .insert({
       ...toRow(v, photos),
       owner_id: uid,
+      ai_description: aiDescription ?? null,
       lost_at: v.status === 'lost' ? new Date().toISOString() : null,
     })
     .select('*')

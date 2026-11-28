@@ -41,7 +41,7 @@ export function createMockClient(): AiClient {
       const size = SIZES[h[3] % 3];
       const mark = MARKS[h[4] % MARKS.length];
       const collar = COLLARS[h[5] % COLLARS.length];
-      const breed = species === 'dog' ? BREEDS[h[6] % BREEDS.length] : 'gato doméstico de pelo corto';
+      const breed = species === 'dog' ? BREEDS[h[6] % BREEDS.length] : 'doméstico de pelo corto';
       const age = AGES[h[7] % AGES.length];
       const noun = species === 'dog' ? 'perro' : 'gato';
       return {

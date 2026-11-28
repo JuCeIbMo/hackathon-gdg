@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View, Pressable, type TextInputProps } from 'react-native';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Ionicons } from '@expo/vector-icons';
 import { petFormSchema, type PetFormValues } from '@/lib/petForm';
 import { getCurrentLatLng } from '@/lib/location';
+import { applyAiSuggestions } from '@/lib/aiSuggest';
+import type { AiDescription } from '@/types';
 import { useAuth } from '@/auth/AuthProvider';
 import { PhotoPicker } from './PhotoPicker';
 import { Button } from './Button';
@@ -13,7 +15,10 @@ import { theme } from '@/theme';
 type Props = {
   initial?: Partial<PetFormValues> & { photos?: string[] };
   onSubmit: (values: PetFormValues, photos: string[]) => Promise<void> | void;
-  suggested?: Set<keyof PetFormValues>;
+  /** Descriptor de IA a aplicar (al montar o cuando cambia). Los campos aplicados muestran el chip de IA. */
+  aiResult?: AiDescription | null;
+  /** Se llama cuando el usuario agrega fotos y antes no había ninguna (para analizarlas con IA). */
+  onFirstPhotos?: (photos: string[]) => void;
   submitLabel?: string;
 };
 
@@ -41,21 +46,45 @@ function Segments<T extends string>({ options, value, onChange }: { options: rea
   );
 }
 
-export function PetForm({ initial, onSubmit, suggested, submitLabel = 'Publicar' }: Props) {
+export function PetForm({ initial, onSubmit, aiResult, onFirstPhotos, submitLabel = 'Publicar' }: Props) {
   const { profile } = useAuth();
   const [photos, setPhotos] = useState<string[]>(initial?.photos ?? []);
-  const [photoError, setPhotoError] = useState<string | null>(null);
+  const [suggested, setSuggested] = useState<Set<keyof PetFormValues>>(new Set());
+  const touched = useRef(new Set<keyof PetFormValues>());
   const [formError, setFormError] = useState<string | null>(null);
   const [gpsMsg, setGpsMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const { control, handleSubmit, setValue, watch, formState: { errors } } = useForm<PetFormValues>({
+  const { control, handleSubmit, setValue, getValues, watch, formState: { errors } } = useForm<PetFormValues>({
     resolver: zodResolver(petFormSchema),
     defaultValues: {
       ...initial,
       contact_phone: initial?.contact_phone ?? profile?.phone ?? '',
     },
   });
+  // El usuario edita un campo: deja de ser "sugerido" y la IA ya no lo pisa.
+  const edited = useCallback((name: keyof PetFormValues) => {
+    touched.current.add(name);
+    setSuggested((prev) => {
+      if (!prev.has(name)) return prev;
+      const next = new Set(prev);
+      next.delete(name);
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!aiResult) return;
+    const r = applyAiSuggestions(getValues(), aiResult, touched.current);
+    r.suggested.forEach((k) => setValue(k, r.values[k] as never, { shouldValidate: false }));
+    setSuggested((prev) => new Set([...prev, ...r.suggested]));
+  }, [aiResult, getValues, setValue]);
+
+  function changePhotos(next: string[]) {
+    if (photos.length === 0 && next.length > 0) onFirstPhotos?.(next);
+    setPhotos(next);
+  }
+
   const lat = watch('lat');
   const lng = watch('lng');
 
@@ -70,8 +99,6 @@ export function PetForm({ initial, onSubmit, suggested, submitLabel = 'Publicar'
 
   const submit = handleSubmit(async (values) => {
     setFormError(null);
-    if (photos.length === 0) return setPhotoError('Agrega al menos una foto.');
-    setPhotoError(null);
     setBusy(true);
     try {
       await onSubmit(values, photos);
@@ -80,8 +107,6 @@ export function PetForm({ initial, onSubmit, suggested, submitLabel = 'Publicar'
     } finally {
       setBusy(false);
     }
-  }, () => {
-    if (photos.length === 0) setPhotoError('Agrega al menos una foto.');
   });
 
   const text = (
@@ -89,7 +114,7 @@ export function PetForm({ initial, onSubmit, suggested, submitLabel = 'Publicar'
     label: string,
     props: TextInputProps & { required?: boolean } = {},
   ) => (
-    <Field label={label} required={props.required} error={errors[name]?.message as string | undefined} ai={suggested?.has(name)}>
+    <Field label={label} required={props.required} error={errors[name]?.message as string | undefined} ai={suggested.has(name)}>
       <Controller
         control={control}
         name={name}
@@ -98,7 +123,7 @@ export function PetForm({ initial, onSubmit, suggested, submitLabel = 'Publicar'
             style={[s.input, props.multiline && { minHeight: 96, textAlignVertical: 'top' }, !!errors[name] && s.inputError]}
             placeholderTextColor="#9CA3AF"
             value={(field.value as string | undefined) ?? ''}
-            onChangeText={(t) => field.onChange(t === '' ? undefined : t)}
+            onChangeText={(t) => { edited(name); field.onChange(t === '' ? undefined : t); }}
             onBlur={field.onBlur}
             {...props}
           />
@@ -109,25 +134,26 @@ export function PetForm({ initial, onSubmit, suggested, submitLabel = 'Publicar'
 
   return (
     <ScrollView contentContainerStyle={s.wrap} keyboardShouldPersistTaps="handled">
-      <Field label="Fotos" required error={photoError ?? undefined}>
-        <PhotoPicker photos={photos} onChange={(p) => { setPhotos(p); setPhotoError(null); }} />
+      <Field label="Fotos (opcional)">
+        <PhotoPicker photos={photos} onChange={changePhotos} />
+        {photos.length === 0 && onFirstPhotos && <Text style={s.hint}>Sube una foto y la IA completa el formulario por ti.</Text>}
       </Field>
 
       <Field label="Tipo de publicación" required error={errors.status?.message}>
         <Controller control={control} name="status" render={({ field }) => <Segments options={STATUSES} value={field.value} onChange={field.onChange} />} />
       </Field>
-      <Field label="Especie" required error={errors.species?.message} ai={suggested?.has('species')}>
-        <Controller control={control} name="species" render={({ field }) => <Segments options={SPECIES} value={field.value} onChange={field.onChange} />} />
+      <Field label="Especie" required error={errors.species?.message} ai={suggested.has('species')}>
+        <Controller control={control} name="species" render={({ field }) => <Segments options={SPECIES} value={field.value} onChange={(v) => { edited('species'); field.onChange(v); }} />} />
       </Field>
 
       {text('name', 'Nombre', { required: true, placeholder: 'Ej. Luna (o un nombre provisional)' })}
       {text('breed', 'Raza', { placeholder: 'Ej. Mestizo, Labrador…' })}
       {text('age', 'Edad aproximada', { placeholder: 'Ej. 2 años, 6 meses' })}
-      <Field label="Sexo" ai={suggested?.has('gender')}>
-        <Controller control={control} name="gender" render={({ field }) => <Segments options={GENDERS} value={field.value} onChange={field.onChange} />} />
+      <Field label="Sexo" ai={suggested.has('gender')}>
+        <Controller control={control} name="gender" render={({ field }) => <Segments options={GENDERS} value={field.value} onChange={(v) => { edited('gender'); field.onChange(v); }} />} />
       </Field>
-      <Field label="Tamaño" ai={suggested?.has('size')}>
-        <Controller control={control} name="size" render={({ field }) => <Segments options={SIZES} value={field.value} onChange={field.onChange} />} />
+      <Field label="Tamaño" ai={suggested.has('size')}>
+        <Controller control={control} name="size" render={({ field }) => <Segments options={SIZES} value={field.value} onChange={(v) => { edited('size'); field.onChange(v); }} />} />
       </Field>
 
       {text('description', 'Descripción', { required: true, multiline: true, placeholder: 'Color, señas particulares, collar, carácter, cómo se perdió o dónde lo encontraste…' })}
@@ -166,7 +192,7 @@ function Field({ label, required, error, ai, children }: { label: string; requir
       <View style={s.labelRow}>
         <Text style={s.label}>{label}{required ? ' *' : ''}</Text>
         {ai && (
-          <View style={s.ai}><Ionicons name="sparkles" size={11} color={theme.colors.primary} /><Text style={s.aiText}>Sugerido por IA</Text></View>
+          <View style={s.ai}><Text style={s.aiText}>✨ sugerido por IA</Text></View>
         )}
       </View>
       {children}

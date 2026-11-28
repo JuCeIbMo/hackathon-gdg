@@ -29,6 +29,7 @@ export type Pet = {
   facebook: string | null;
   resolution_type: ResolutionType | null;
   resolved_at: string | null;
+  ai_description?: AiDescription | null;
   lost_at: string | null;
   created_at: string;
   updated_at: string;

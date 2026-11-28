@@ -1,6 +1,6 @@
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { supabase } from '@/api/supabase';
-import { PHOTO_MAX_SIDE, PHOTO_QUALITY } from './constants';
+import { AI_PHOTO_MAX_SIDE, AI_PHOTO_QUALITY, PHOTO_MAX_SIDE, PHOTO_QUALITY } from './constants';
 
 /** Dimensiones destino, o null si la imagen ya cabe en maxSide. */
 export function computeResize(
@@ -37,4 +37,14 @@ export async function uploadPetPhoto(uri: string, userId: string): Promise<strin
 /** Sube solo las fotos nuevas (locales); las que ya son URL http(s) se conservan. */
 export async function uploadNewPhotos(uris: string[], userId: string): Promise<string[]> {
   return Promise.all(uris.map((u) => (/^https?:\/\//.test(u) ? u : uploadPetPhoto(u, userId))));
+}
+
+/** Comprime una foto (lado mayor <= AI_PHOTO_MAX_SIDE, JPEG) y la devuelve en base64 sin prefijo data:. */
+export async function photoToAiImage(uri: string): Promise<{ base64: string; mimeType: string }> {
+  const base = await ImageManipulator.manipulate(uri).renderAsync();
+  const target = computeResize(base.width, base.height, AI_PHOTO_MAX_SIDE);
+  const ref = target ? await ImageManipulator.manipulate(uri).resize(target).renderAsync() : base;
+  const saved = await ref.saveAsync({ format: SaveFormat.JPEG, compress: AI_PHOTO_QUALITY, base64: true });
+  if (!saved.base64) throw new Error('No se pudo codificar la foto');
+  return { base64: saved.base64, mimeType: 'image/jpeg' };
 }
