@@ -17,11 +17,13 @@ const CSS = `
 .roquito-icon { background: transparent; border: 0; }
 .roquito-pin { display:flex; align-items:center; justify-content:center; color:#111; font: 700 12px sans-serif; width: 22px; height: 22px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.35); cursor: pointer; box-sizing: border-box; }
 .roquito-pin.is-new, .roquito-photo.is-new { animation: roquito-pulse 1s ease-out 3; }
-.roquito-photo { width: 48px; height: 48px; border-radius: 50%; border: 4px solid; background: #F3EBE2 center/cover; box-shadow: 0 3px 8px rgba(0,0,0,.3); position: relative; display:flex; align-items:center; justify-content:center; box-sizing: border-box; cursor: pointer; transition: transform .18s cubic-bezier(.16,1,.3,1); }
-.roquito-photo:after { content:""; position:absolute; left:50%; bottom:-11px; margin-left:-7px; border:7px solid transparent; border-top:9px solid var(--pc); border-bottom:0; }
-.roquito-photo.sel { transform: scale(1.25); box-shadow: 0 0 0 6px rgba(242,107,29,.3), 0 3px 8px rgba(0,0,0,.3); }
-.leaflet-container { font-family: system-ui, sans-serif; background: #EADFCF; }
-.leaflet-tile-pane { filter: saturate(.6) sepia(.15) brightness(1.03); }
+.roquito-photo { width: 50px; height: 50px; border-radius: 50%; border: 4px solid; background: #F6F4F1 center/cover; box-shadow: 0 4px 10px rgba(20,20,20,.35); position: relative; display:flex; align-items:center; justify-content:center; box-sizing: border-box; cursor: pointer; transition: transform .2s cubic-bezier(.16,1,.3,1); }
+.roquito-photo:after { content:""; position:absolute; left:50%; top:100%; margin-left:-7px; width:14px; height:20px; background: var(--pc); clip-path: polygon(0 0,100% 0,100% 100%,50% 72%,0 100%); }
+.roquito-photo.sel { transform: scale(1.22) translateY(-4px); }
+.leaflet-container { font-family: "Atkinson Hyperlegible Next", system-ui, sans-serif; background: #ECEAE6; }
+.leaflet-tile-pane { filter: grayscale(1) contrast(1.05) brightness(1.06); }
+.marker-cluster div { background: #141414 !important; color: #fff; font: 800 14px "Bricolage Grotesque", system-ui, sans-serif; }
+.marker-cluster { background: rgba(200,0,110,.35) !important; }
 `;
 
 const PAW =
@@ -46,8 +48,8 @@ function pinIcon(p: Pin, selected: boolean) {
   return L.divIcon({
     className: 'roquito-icon',
     html: `<div class="roquito-photo${p.isNew ? ' is-new' : ''}${selected ? ' sel' : ''}" style="${bg}border-color:${c};--pc:${c}">${p.photo ? '' : PAW}</div>`,
-    iconSize: [48, 59],
-    iconAnchor: [24, 59],
+    iconSize: [50, 70],
+    iconAnchor: [25, 70],
   });
 }
 

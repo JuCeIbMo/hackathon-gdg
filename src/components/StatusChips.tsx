@@ -1,33 +1,63 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { theme } from '@/theme';
+import { RibbonTail } from '@/components/ui/Ribbon';
+import { onRibbon, theme } from '@/theme';
 import type { FeedFilter } from '@/lib/feed';
 
-const CHIPS: { value: FeedFilter['status']; label: string; color: string }[] = [
-  { value: 'all', label: 'Todos', color: theme.palette.ink },
-  { value: 'adoption', label: 'Adopción', color: theme.colors.adoption },
+type Status = FeedFilter['status'];
+
+const RIBBONS: { value: Status; label: string; color: string }[] = [
+  { value: 'all', label: 'Todas', color: theme.palette.ink },
   { value: 'lost', label: 'Perdidas', color: theme.colors.lost },
   { value: 'found', label: 'Encontradas', color: theme.colors.found },
-  { value: 'resolved', label: 'Resueltas', color: theme.colors.resolved },
+  { value: 'adoption', label: 'Adopción', color: theme.colors.adoption },
+  { value: 'resolved', label: 'En casa', color: theme.colors.resolved },
 ];
 
-type Props = { value: FeedFilter['status']; onChange: (v: FeedFilter['status']) => void };
+type Props = {
+  value: Status;
+  onChange: (v: Status) => void;
+  /** Cantidad por estado; si llega, cada cinta muestra su número. */
+  counts?: Partial<Record<Status, number>>;
+  /** Cintas más cortas (para hojas y espacios chicos). */
+  compact?: boolean;
+};
 
-/** Filtro por estado. El chip activo toma el color del estado; los demás llevan un punto de color. */
-export function StatusChips({ value, onChange }: Props) {
+const W = 106;
+
+/**
+ * Filtro por estado como cintas que cuelgan (las cintas de San Roque).
+ * La activa cuelga más larga y a color pleno; las demás, cortas, blancas y con el borde de su color.
+ */
+export function StatusChips({ value, onChange, counts, compact = false }: Props) {
+  const short = compact ? 36 : counts ? 54 : 44;
+  const long = short + (compact ? 8 : 16);
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.row}>
-      {CHIPS.map((c) => {
-        const active = c.value === value;
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.row} style={s.scroll}>
+      {RIBBONS.map((r) => {
+        const active = r.value === value;
+        const n = counts?.[r.value];
+        const fg = active ? onRibbon(r.color) : theme.palette.ink;
         return (
           <Pressable
-            key={c.value}
+            key={r.value}
             accessibilityRole="button"
             accessibilityState={{ selected: active }}
-            onPress={() => onChange(c.value)}
-            style={[s.chip, active && { backgroundColor: c.color, borderColor: c.color }]}
+            accessibilityLabel={n !== undefined ? `${r.label}: ${n}` : r.label}
+            onPress={() => onChange(r.value)}
+            style={({ pressed }) => [s.item, pressed && { transform: [{ translateY: 2 }] }]}
           >
-            {c.value !== 'all' && !active && <View style={[s.dot, { backgroundColor: c.color }]} />}
-            <Text style={[s.text, active && s.textActive]}>{c.label}</Text>
+            <View
+              style={[
+                s.body,
+                compact && s.bodyCompact,
+                { height: active ? long : short },
+                active ? { backgroundColor: r.color } : [s.idle, { borderColor: r.color }],
+              ]}
+            >
+              {n !== undefined && <Text style={[s.count, { color: active ? fg : r.color }]}>{n}</Text>}
+              <Text style={[s.label, { color: fg }]} numberOfLines={1}>{r.label}</Text>
+            </View>
+            <RibbonTail color={r.color} width={W} depth={active ? 12 : 8} />
           </Pressable>
         );
       })}
@@ -36,13 +66,12 @@ export function StatusChips({ value, onChange }: Props) {
 }
 
 const s = StyleSheet.create({
-  row: { gap: 8, paddingHorizontal: 16, paddingVertical: 4 },
-  chip: {
-    flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 40,
-    paddingHorizontal: 14, borderRadius: theme.radius.pill,
-    backgroundColor: 'transparent', borderWidth: 1.5, borderColor: theme.palette.line,
-  },
-  dot: { width: 8, height: 8, borderRadius: 4 },
-  text: { fontSize: theme.font.md, fontWeight: '600', color: theme.palette.inkSoft },
-  textActive: { color: '#fff', fontWeight: '700' },
+  scroll: { flexGrow: 0 },
+  row: { gap: 6, paddingHorizontal: 16, alignItems: 'flex-start' },
+  item: { width: W },
+  body: { width: W, paddingHorizontal: 9, paddingTop: 7 },
+  bodyCompact: { justifyContent: 'center', paddingTop: 0 },
+  idle: { backgroundColor: '#fff', borderLeftWidth: 2, borderRightWidth: 2 },
+  count: { fontFamily: theme.fontFamily.display, fontSize: 22, lineHeight: 24, fontWeight: '800', letterSpacing: -0.5 },
+  label: { fontSize: theme.font.sm, fontWeight: '700' },
 });

@@ -210,7 +210,7 @@ export default function MapExplorer() {
           <>
             <View style={s.grip} />
             <Text style={s.sheetTitle}>Cerca de ti</Text>
-            <StatusChips value={status} onChange={setStatus} />
+            <View style={{ marginHorizontal: -14 }}><StatusChips value={status} onChange={setStatus} compact /></View>
             {pets.isLoading ? (
               <ActivityIndicator color={theme.colors.primary} style={{ marginTop: 24 }} />
             ) : list.length === 0 ? (
@@ -261,32 +261,32 @@ const s = StyleSheet.create({
   heroSub: { fontSize: theme.font.sm, color: theme.palette.inkSoft, marginTop: 4 },
   search: {
     flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 14, paddingRight: 6,
-    backgroundColor: '#fff', borderRadius: theme.radius.lg, borderWidth: 1.5, borderColor: theme.palette.line,
+    backgroundColor: '#fff', borderRadius: theme.radius.lg, borderWidth: 2, borderColor: theme.palette.ink,
   },
   searchInput: { flex: 1, paddingVertical: 12, fontSize: 15, color: theme.palette.ink, outlineStyle: 'none' } as any,
   toggle: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.palette.primarySoft },
   legendScroll: { flexGrow: 0, marginHorizontal: -12 },
   legend: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingBottom: 6 },
-  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#fff', paddingHorizontal: 8, paddingVertical: 6, borderRadius: 99, ...theme.shadow.soft },
-  legendDot: { width: 8, height: 8, borderRadius: 4 },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#fff', paddingLeft: 6, paddingRight: 9, paddingVertical: 5, borderRadius: theme.radius.sm, ...theme.shadow.soft },
+  legendDot: { width: 7, height: 16 },
   legendText: { fontSize: theme.font.xs, fontWeight: '700', color: theme.palette.ink },
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   near: {
     zIndex: 10, position: 'absolute', left: 14, flexDirection: 'row', alignItems: 'center', gap: 6,
-    backgroundColor: '#fff', paddingHorizontal: 14, paddingVertical: 12, borderRadius: 999, ...theme.shadow.card,
+    backgroundColor: '#fff', paddingHorizontal: 14, paddingVertical: 12, borderRadius: theme.radius.lg, ...theme.shadow.card,
   },
   nearText: { fontWeight: '700', color: theme.palette.ink, fontSize: theme.font.sm },
-  aiBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: theme.palette.ink, paddingHorizontal: 14, paddingVertical: 13, borderRadius: 99 },
+  aiBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: theme.palette.ink, paddingHorizontal: 14, paddingVertical: 13, borderRadius: theme.radius.lg },
   aiText: { color: '#fff', fontWeight: '700', fontSize: theme.font.xs },
   sheet: {
     zIndex: 10, position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: '#fff', padding: 14, paddingBottom: 18,
-    borderTopLeftRadius: 24, borderTopRightRadius: 24, gap: 8, ...theme.shadow.card,
+    borderTopLeftRadius: theme.radius.xl, borderTopRightRadius: theme.radius.xl, gap: 10, ...theme.shadow.card,
   },
-  grip: { width: 40, height: 4, borderRadius: 2, backgroundColor: '#E5D8CC', alignSelf: 'center' },
+  grip: { width: 40, height: 4, borderRadius: 2, backgroundColor: theme.palette.line, alignSelf: 'center' },
   sheetTitle: { fontFamily: theme.fontFamily.display, fontSize: 18, fontWeight: '700', color: theme.palette.ink },
   none: { color: theme.palette.muted, paddingVertical: 20, textAlign: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, borderTopWidth: 1, borderTopColor: theme.palette.line },
-  thumb: { width: 60, height: 60, borderRadius: 14, borderWidth: 2.5, backgroundColor: '#F3EBE2' },
+  thumb: { width: 60, height: 60, borderLeftWidth: 6, backgroundColor: theme.palette.wash },
   thumbEmpty: { alignItems: 'center', justifyContent: 'center' },
   rowTitle: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   rowName: { fontFamily: theme.fontFamily.display, fontSize: 19, fontWeight: '700', color: theme.palette.ink, flexShrink: 1 },
@@ -296,11 +296,11 @@ const s = StyleSheet.create({
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16 },
   brandText: { fontFamily: theme.fontFamily.display, fontSize: 26, fontWeight: '700', color: theme.palette.ink, letterSpacing: -0.5 },
   item: { paddingHorizontal: 16 },
-  retry: { marginTop: 12, backgroundColor: theme.colors.primary, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 999 },
+  retry: { marginTop: 12, backgroundColor: theme.colors.primary, paddingHorizontal: 18, paddingVertical: 10, borderRadius: theme.radius.lg },
   retryText: { color: '#fff', fontWeight: '700' },
   fab: {
     zIndex: 10, position: 'absolute', right: 14, bottom: 20, flexDirection: 'row', alignItems: 'center', gap: 4,
-    backgroundColor: theme.colors.primary, paddingVertical: 12, paddingLeft: 12, paddingRight: 18, borderRadius: 999, ...theme.shadow.card,
+    backgroundColor: theme.colors.primary, paddingVertical: 14, paddingLeft: 14, paddingRight: 20, borderRadius: theme.radius.lg, ...theme.shadow.card,
   },
   fabText: { color: '#fff', fontWeight: '800', fontSize: theme.font.md },
 });

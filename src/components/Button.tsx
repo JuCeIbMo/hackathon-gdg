@@ -11,7 +11,7 @@ type Props = {
   disabled?: boolean;
 };
 
-const BG = { primary: theme.colors.primary, outline: '#fff', danger: '#fff', whatsapp: '#25D366', ghost: 'transparent' };
+const BG = { primary: theme.colors.primary, outline: '#fff', danger: '#fff', whatsapp: theme.colors.whatsapp, ghost: 'transparent' };
 const FG = { primary: '#fff', outline: theme.palette.ink, danger: theme.colors.lost, whatsapp: '#fff', ghost: theme.palette.inkSoft };
 
 /** Botón de P1 con la piel del rediseño (mismas medidas que ui/Button) + variante WhatsApp. */
@@ -25,7 +25,7 @@ export function Button({ label, onPress, variant = 'primary', icon, busy, disabl
       style={({ pressed }) => [
         s.btn,
         { backgroundColor: BG[variant] },
-        (variant === 'outline' || variant === 'danger') && { borderWidth: 1.5, borderColor: variant === 'danger' ? theme.palette.lostSoft : theme.palette.line },
+        (variant === 'outline' || variant === 'danger') && { borderWidth: 2, borderColor: variant === 'danger' ? theme.colors.lost : theme.palette.ink },
         pressed && { transform: [{ scale: 0.98 }], opacity: 0.9 },
         disabled && { opacity: 0.5 },
       ]}

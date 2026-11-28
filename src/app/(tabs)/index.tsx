@@ -6,31 +6,21 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { listPetCards } from '@/api/pets';
 import { PetCard } from '@/components/PetCard';
+import { LostFeature } from '@/components/LostFeature';
 import { NotificationBell } from '@/components/NotificationBell';
 import { StatusChips } from '@/components/StatusChips';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { Faja } from '@/components/ui/Ribbon';
 import { PetCardSkeleton } from '@/components/ui/Skeleton';
 import { requireAuth, useAuth } from '@/auth/AuthProvider';
 import { TARIJA_CENTER } from '@/lib/constants';
-import { distanceKm, formatDistance } from '@/lib/geo';
+import { distanceKm } from '@/lib/geo';
 import { getOriginOrTarija } from '@/lib/location';
-import { timeAgo } from '@/lib/time';
 import type { FeedFilter } from '@/lib/feed';
 import type { PetCard as PetCardType } from '@/types';
 import { theme } from '@/theme';
 
-/** Titular emocional: el caso "perdida" más reciente. Si no hay, uno neutro. */
-function headline(pets: PetCardType[], dist: (p: PetCardType) => number | undefined) {
-  const lost = pets.filter((p) => p.status === 'lost');
-  const top = lost[0];
-  if (!top) return { id: null, title: 'Ninguna mascota de Tarija sin volver a casa', sub: 'Publica o ayuda a encontrar.' };
-  const d = dist(top);
-  return {
-    id: top.id,
-    title: `${top.name} ${timeAgo(top.created_at).replace('hace ', 'lleva ')} lejos de casa.`.replace('lleva un momento', 'se acaba de perder'),
-    sub: `¿La viste?${d !== undefined ? ` Está a ${formatDistance(d)} de ti ·` : ''} ${lost.length} ${lost.length === 1 ? 'mascota perdida' : 'mascotas perdidas'}`,
-  };
-}
+const ALL: FeedFilter = { status: 'all', search: '', sort: 'recent' };
 
 export default function Home() {
   const router = useRouter();
@@ -47,6 +37,8 @@ export default function Home() {
 
   const filter: FeedFilter = { status, search, sort: 'recent' };
   const pets = useQuery({ queryKey: ['pets', filter], queryFn: () => listPetCards(filter) });
+  // La misma consulta que usa el mapa: alimenta los contadores de las cintas y la búsqueda destacada.
+  const all = useQuery({ queryKey: ['map-pets'], queryFn: () => listPetCards(ALL) });
   const originQ = useQuery({ queryKey: ['origin'], queryFn: getOriginOrTarija, staleTime: 60_000 });
   // Si el visitante está lejos de Tarija (p. ej. en una demo), medimos desde el centro de la ciudad.
   const origin = useMemo(() => {
@@ -55,154 +47,143 @@ export default function Home() {
   }, [originQ.data]);
   const dist = (p: PetCardType) =>
     p.lat !== null && p.lng !== null ? distanceKm(origin, { lat: p.lat, lng: p.lng }) : undefined;
+  const near = (a: PetCardType, b: PetCardType) => (dist(a) ?? Infinity) - (dist(b) ?? Infinity);
 
-  const list = useMemo(() => {
-    const data = pets.data ?? [];
-    return [...data].sort((a, b) => (dist(a) ?? Infinity) - (dist(b) ?? Infinity));
+  const counts = useMemo(() => {
+    const data = all.data ?? [];
+    const by = (st: string) => data.filter((p) => p.status === st).length;
+    return { all: data.length, lost: by('lost'), found: by('found'), adoption: by('adoption'), resolved: by('resolved') };
+  }, [all.data]);
+
+  // La búsqueda destacada: la perdida más cercana (solo en «Todas» o «Perdidas», sin texto buscado).
+  const featured = useMemo(() => {
+    if (search || (status !== 'all' && status !== 'lost')) return null;
+    const lost = (all.data ?? []).filter((p) => p.status === 'lost').sort(near);
+    return lost[0] ?? null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pets.data, origin]);
-  const hero = headline(pets.data ?? [], dist);
+  }, [all.data, origin, status, search]);
+
+  const list = useMemo(
+    () => [...(pets.data ?? [])].filter((p) => p.id !== featured?.id).sort(near),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [pets.data, origin, featured],
+  );
   const publish = () => requireAuth(router, session, '/create-pet') && router.push('/create-pet' as any);
 
-  const search_ = (
-    <View style={s.search}>
-      <Ionicons name="search" size={18} color={theme.palette.muted} />
-      <TextInput
-        style={s.searchInput}
-        placeholder="Buscar por nombre o zona…"
-        placeholderTextColor={theme.palette.muted}
-        value={text}
-        onChangeText={setText}
-        returnKeyType="search"
-      />
-      {text.length > 0 && (
-        <Pressable onPress={() => setText('')} accessibilityLabel="Borrar búsqueda">
-          <Ionicons name="close-circle" size={18} color={theme.palette.muted} />
-        </Pressable>
+  const header = (
+    <View style={s.header}>
+      <View style={[s.topBar, { paddingTop: insets.top + 12 }]}>
+        <Text style={s.wordmark} accessibilityRole="header">Roquito</Text>
+        <View style={s.actions}>
+          <Pressable accessibilityRole="button" style={s.aiBtn} onPress={() => router.push('/ai-match' as any)}>
+            <Ionicons name="sparkles" size={16} color="#fff" />
+            <Text style={s.aiText}>Buscar con IA</Text>
+          </Pressable>
+          {session ? (
+            <NotificationBell />
+          ) : (
+            <Pressable accessibilityRole="button" style={s.loginBtn} onPress={() => router.push('/login' as any)}>
+              <Text style={s.loginText}>Entrar</Text>
+            </Pressable>
+          )}
+        </View>
+      </View>
+      <Faja height={8} />
+      <View style={s.filters}>
+        <StatusChips value={status} onChange={setStatus} counts={counts} />
+      </View>
+      {featured && (
+        <LostFeature
+          pet={featured}
+          distanceKm={dist(featured)}
+          othersLost={Math.max(0, counts.lost - 1)}
+        />
       )}
+      <View style={s.listHead}>
+        <Text style={s.listTitle}>{featured ? 'Más cerca de ti' : 'Cerca de ti'}</Text>
+        <View style={s.search}>
+          <Ionicons name="search" size={18} color={theme.palette.muted} />
+          <TextInput
+            style={s.searchInput}
+            accessibilityLabel="Buscar por nombre o barrio"
+            placeholder="Nombre o barrio"
+            placeholderTextColor={theme.palette.muted}
+            value={text}
+            onChangeText={setText}
+            returnKeyType="search"
+          />
+          {text.length > 0 && (
+            <Pressable onPress={() => setText('')} accessibilityLabel="Borrar búsqueda" hitSlop={8}>
+              <Ionicons name="close-circle" size={18} color={theme.palette.muted} />
+            </Pressable>
+          )}
+        </View>
+      </View>
     </View>
   );
 
-  const aiButton = (
-    <Pressable accessibilityRole="button" style={s.aiBtn} onPress={() => router.push('/ai-match' as any)}>
-      <Ionicons name="sparkles" size={16} color="#fff" />
-      <Text style={s.aiText}>Buscar con IA</Text>
-    </Pressable>
-  );
-
   return (
-      <View style={s.root}>
-        <FlatList
-          data={pets.isLoading ? [] : list}
-          keyExtractor={(p) => p.id}
-          ListHeaderComponent={
-            <View style={s.listHeader}>
-              <View style={s.topRow}>
-                <Text style={s.brandText}>Roquito</Text>
-                <View style={s.actions}>
-                  {aiButton}
-                  {session ? <NotificationBell /> : null}
-                </View>
-              </View>
-              <View style={s.hero}>
-                <Pressable
-                  accessibilityRole="link"
-                  style={{ flex: 1 }}
-                  onPress={() => router.push((hero.id ? `/pet/${hero.id}` : '/map') as any)}
-                >
-                  <Text style={s.heroTitle}>{hero.title}</Text>
-                  <Text style={s.heroSub}>{hero.sub}</Text>
-                </Pressable>
-                <Pressable accessibilityRole="link" style={s.heroGo} onPress={() => router.push('/map' as any)}>
-                  <Ionicons name="map" size={18} color="#fff" />
-                  <Text style={s.heroGoText}>Ver mapa</Text>
-                </Pressable>
-              </View>
-              <View style={{ paddingHorizontal: 16 }}>{search_}</View>
-              <StatusChips value={status} onChange={setStatus} />
+    <View style={s.root}>
+      <FlatList
+        data={pets.isLoading ? [] : list}
+        keyExtractor={(p) => p.id}
+        ListHeaderComponent={header}
+        contentContainerStyle={{ paddingBottom: 120 }}
+        renderItem={({ item }) => <PetCard pet={item} distanceKm={dist(item)} />}
+        ListEmptyComponent={
+          pets.isLoading ? (
+            <View>
+              <PetCardSkeleton />
+              <PetCardSkeleton />
+              <PetCardSkeleton />
             </View>
-          }
-          contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: 110, gap: 14 }}
-          renderItem={({ item }) => (
-            <View style={s.item}>
-              <PetCard pet={item} distanceKm={dist(item)} />
-            </View>
-          )}
-          ListEmptyComponent={
-            pets.isLoading ? (
-              <View style={{ gap: 14, paddingHorizontal: 16 }}>
-                <PetCardSkeleton />
-                <PetCardSkeleton />
-              </View>
-            ) : pets.isError ? (
-              <EmptyState icon="cloud-offline-outline" title="No pudimos cargar las publicaciones" hint="Revisa tu conexión e intenta otra vez.">
-                <Pressable style={s.retry} onPress={() => pets.refetch()}>
-                  <Text style={s.retryText}>Reintentar</Text>
-                </Pressable>
-              </EmptyState>
-            ) : (
-              <EmptyState title="No hay publicaciones todavía" hint="Prueba con otro filtro o publica la primera." />
-            )
-          }
-          refreshing={pets.isRefetching && !pets.isLoading}
-          onRefresh={() => pets.refetch()}
-        />
-        <Pressable accessibilityRole="button" accessibilityLabel="Publicar mascota" style={s.fab} onPress={publish}>
-          <Ionicons name="add" size={26} color="#fff" />
-          <Text style={s.fabText}>Publicar</Text>
-        </Pressable>
-      </View>
+          ) : pets.isError ? (
+            <EmptyState icon="cloud-offline-outline" title="No pudimos cargar las publicaciones" hint="Revisa tu conexión e intenta otra vez.">
+              <Pressable style={s.retry} onPress={() => pets.refetch()}>
+                <Text style={s.retryText}>Reintentar</Text>
+              </Pressable>
+            </EmptyState>
+          ) : featured ? undefined : (
+            <EmptyState title="Nada con este filtro" hint="Prueba otra cinta o publica la primera." />
+          )
+        }
+        refreshing={pets.isRefetching && !pets.isLoading}
+        onRefresh={() => {
+          pets.refetch();
+          all.refetch();
+        }}
+      />
+      <Pressable accessibilityRole="button" accessibilityLabel="Publicar mascota" style={({ pressed }) => [s.fab, pressed && { transform: [{ scale: 0.97 }] }]} onPress={publish}>
+        <Ionicons name="add" size={26} color="#fff" />
+        <Text style={s.fabText}>Publicar</Text>
+      </Pressable>
+    </View>
   );
 }
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: theme.palette.canvas },
-  floatTop: { zIndex: 10, position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: 12, gap: 8 },
-  hero: {
-    flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 16,
-    backgroundColor: '#FFFBEA', borderWidth: 2, borderColor: theme.palette.ink, borderRadius: theme.radius.lg,
-    paddingVertical: 12, paddingHorizontal: 14, ...theme.shadow.card,
-  },
-  heroGo: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: theme.palette.ink, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 99 },
-  heroGoText: { color: '#fff', fontWeight: '800', fontSize: theme.font.sm },
-  heroTitle: { fontFamily: theme.fontFamily.display, fontSize: 22, lineHeight: 26, fontWeight: '700', color: theme.palette.ink, letterSpacing: -0.5 },
-  heroSub: { fontSize: theme.font.sm, color: theme.palette.inkSoft, marginTop: 4 },
+  header: { gap: 0 },
+  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 12 },
+  wordmark: { fontFamily: theme.fontFamily.display, fontSize: 34, lineHeight: 38, fontWeight: '800', color: theme.palette.ink, letterSpacing: -1.4 },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  aiBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: theme.palette.ink, paddingHorizontal: 14, minHeight: 40, borderRadius: theme.radius.lg },
+  aiText: { color: '#fff', fontWeight: '800', fontSize: theme.font.sm },
+  loginBtn: { paddingHorizontal: 14, minHeight: 40, justifyContent: 'center', borderRadius: theme.radius.lg, borderWidth: 2, borderColor: theme.palette.ink },
+  loginText: { color: theme.palette.ink, fontWeight: '800', fontSize: theme.font.sm },
+  filters: { paddingBottom: 22 },
+  listHead: { paddingHorizontal: 16, paddingTop: 28, paddingBottom: 10, gap: 10, borderBottomWidth: 2, borderBottomColor: theme.palette.ink },
+  listTitle: { fontFamily: theme.fontFamily.display, fontSize: theme.font.xl, fontWeight: '800', color: theme.palette.ink, letterSpacing: -0.6 },
   search: {
-    flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 14, paddingRight: 6,
-    backgroundColor: '#fff', borderRadius: theme.radius.lg, borderWidth: 1.5, borderColor: theme.palette.line,
+    flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 12, paddingRight: 10, minHeight: 46,
+    backgroundColor: theme.palette.wash, borderRadius: theme.radius.lg,
   },
-  searchInput: { flex: 1, paddingVertical: 12, fontSize: 15, color: theme.palette.ink, outlineStyle: 'none' } as any,
-  toggle: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.palette.primarySoft },
-  legend: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
-  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#fff', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 99, ...theme.shadow.soft },
-  legendDot: { width: 10, height: 10, borderRadius: 5 },
-  legendText: { fontSize: theme.font.xs, fontWeight: '700', color: theme.palette.ink },
-  aiBtn: { marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: theme.palette.ink, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 99 },
-  aiText: { color: '#fff', fontWeight: '700', fontSize: theme.font.xs },
-  sheet: {
-    zIndex: 10, position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: '#fff', padding: 14, paddingBottom: 18,
-    borderTopLeftRadius: 24, borderTopRightRadius: 24, gap: 8, ...theme.shadow.card,
-  },
-  grip: { width: 40, height: 4, borderRadius: 2, backgroundColor: '#E5D8CC', alignSelf: 'center' },
-  sheetTitle: { fontFamily: theme.fontFamily.display, fontSize: 18, fontWeight: '700', color: theme.palette.ink },
-  none: { color: theme.palette.muted, paddingVertical: 20, textAlign: 'center' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, borderTopWidth: 1, borderTopColor: theme.palette.line },
-  thumb: { width: 60, height: 60, borderRadius: 14, borderWidth: 2.5, backgroundColor: '#F3EBE2' },
-  thumbEmpty: { alignItems: 'center', justifyContent: 'center' },
-  rowTitle: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  rowName: { fontFamily: theme.fontFamily.display, fontSize: 19, fontWeight: '700', color: theme.palette.ink, flexShrink: 1 },
-  rowMeta: { fontSize: theme.font.sm, color: theme.palette.inkSoft },
-  rowDist: { fontWeight: '800', fontSize: theme.font.sm, color: theme.palette.ink },
-  listHeader: { gap: 12, paddingBottom: 6 },
-  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16 },
-  actions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  brandText: { fontFamily: theme.fontFamily.display, fontSize: 26, fontWeight: '700', color: theme.palette.ink, letterSpacing: -0.5 },
-  item: { paddingHorizontal: 16 },
-  retry: { marginTop: 12, backgroundColor: theme.colors.primary, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 999 },
-  retryText: { color: '#fff', fontWeight: '700' },
+  searchInput: { flex: 1, paddingVertical: 10, fontSize: theme.font.md, color: theme.palette.ink, outlineStyle: 'none' } as any,
+  retry: { marginTop: 12, backgroundColor: theme.colors.primary, paddingHorizontal: 18, paddingVertical: 12, borderRadius: theme.radius.lg },
+  retryText: { color: '#fff', fontWeight: '800' },
   fab: {
-    zIndex: 10, position: 'absolute', right: 14, bottom: 20, flexDirection: 'row', alignItems: 'center', gap: 4,
-    backgroundColor: theme.colors.primary, paddingVertical: 12, paddingLeft: 12, paddingRight: 18, borderRadius: 999, ...theme.shadow.card,
+    position: 'absolute', right: 16, bottom: 20, flexDirection: 'row', alignItems: 'center', gap: 6,
+    backgroundColor: theme.colors.primary, minHeight: 56, paddingLeft: 16, paddingRight: 22, borderRadius: theme.radius.lg, ...theme.shadow.card,
   },
-  fabText: { color: '#fff', fontWeight: '800', fontSize: theme.font.md },
+  fabText: { color: '#fff', fontWeight: '800', fontSize: theme.font.lg },
 });

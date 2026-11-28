@@ -12,6 +12,7 @@ import { Button } from '@/components/Button';
 import { ModalSheet } from '@/components/ModalSheet';
 import { ResolveDialog } from '@/components/ResolveDialog';
 import { EmptyState } from '@/components/EmptyState';
+import { RibbonBanner } from '@/components/ui/Ribbon';
 import { SightingForm } from '@/components/SightingForm';
 import { SightingTrail } from '@/components/SightingTrail';
 import { listSightings } from '@/api/sightings';
@@ -21,18 +22,28 @@ import { timeAgo } from '@/lib/time';
 import { theme } from '@/theme';
 import type { ResolutionType } from '@/types';
 
+const BANNER: Record<string, string> = {
+  lost: 'Se busca',
+  found: 'Encontrada',
+  adoption: 'En adopción',
+  resolved: '¡Volvió a casa!',
+};
+
 const GENDER = { male: 'Macho', female: 'Hembra', unknown: 'Sin especificar' } as const;
 const SIZE = { small: 'Pequeño', medium: 'Mediano', large: 'Grande' } as const;
 
 export default function PetDetail() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, avistamiento } = useLocalSearchParams<{ id: string; avistamiento?: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const qc = useQueryClient();
   const { session } = useAuth();
   const [width, setWidth] = useState(0);
   const [index, setIndex] = useState(0);
-  const [sheet, setSheet] = useState<null | 'resolve' | 'delete' | 'sighting'>(null);
+  const [sheet, setSheet] = useState<null | 'resolve' | 'delete' | 'sighting'>(
+    // Desde «Lo vi aquí» en Inicio se llega con el formulario de avistamiento ya abierto.
+    avistamiento === '1' ? 'sighting' : null,
+  );
   const [notice, setNotice] = useState<string | null>(null);
 
   const pet = useQuery({ queryKey: ['pet', id], queryFn: () => getPetCard(id) });
@@ -129,7 +140,7 @@ export default function PetDetail() {
               onMomentumScrollEnd={(e) => setIndex(Math.round(e.nativeEvent.contentOffset.x / width))}
             >
               {photos.map((u) => (
-                <Image key={u} source={{ uri: u }} style={{ width, height: 320 }} contentFit="cover" />
+                <Image key={u} source={{ uri: u }} style={{ width, height: 360 }} contentFit="cover" />
               ))}
             </ScrollView>
           ) : (
@@ -143,18 +154,15 @@ export default function PetDetail() {
           <Pressable accessibilityLabel="Volver" onPress={goBack} style={[s.back, { top: insets.top + 10 }]}>
             <Ionicons name="arrow-back" size={22} color={theme.palette.ink} />
           </Pressable>
-          {resolved && (
-            <View style={s.stamp}><Text style={s.stampText}>¡Volvió a casa!</Text></View>
-          )}
+          <View style={s.banner}>
+            <RibbonBanner label={BANNER[p.status]} color={STATUS_COLOR[p.status]} size="lg" />
+          </View>
         </View>
 
         <View style={s.content}>
-          <View style={s.badges}>
-            <View style={[s.badge, { backgroundColor: STATUS_COLOR[p.status] }]}>
-              <Text style={s.badgeText}>{STATUS_LABEL[p.status]}</Text>
-            </View>
-            <Text style={s.time}>{timeAgo(p.created_at)}</Text>
-          </View>
+          <Text style={s.time}>
+            {STATUS_LABEL[p.status]} · publicado {timeAgo(p.created_at)}
+          </Text>
           <Text style={s.name}>{p.name}</Text>
           <View style={s.line}>
             <Ionicons name="location" size={16} color={theme.colors.primary} />
@@ -284,31 +292,27 @@ function ContactRow({ icon, text }: { icon: React.ComponentProps<typeof Ionicons
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: theme.palette.canvas },
-  gallery: { backgroundColor: theme.palette.line, width: '100%', maxWidth: 720, alignSelf: 'center' },
-  noPhoto: { height: 320, alignItems: 'center', justifyContent: 'center' },
+  gallery: { backgroundColor: theme.palette.wash, width: '100%', maxWidth: 720, alignSelf: 'center' },
+  noPhoto: { height: 360, alignItems: 'center', justifyContent: 'center' },
   dots: { position: 'absolute', bottom: 28, alignSelf: 'center', flexDirection: 'row', gap: 6 },
   dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.6)' },
   dotActive: { backgroundColor: '#fff', width: 20 },
-  back: { position: 'absolute', left: 14, width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.92)', alignItems: 'center', justifyContent: 'center' },
-  stamp: { position: 'absolute', top: 120, alignSelf: 'center', transform: [{ rotate: '-8deg' }], borderWidth: 4, borderColor: theme.colors.found, backgroundColor: 'rgba(255,255,255,0.92)', paddingHorizontal: 18, paddingVertical: 8, borderRadius: 12 },
-  stampText: { color: theme.colors.found, fontWeight: '900', fontSize: 24 },
-  content: { padding: 20, gap: 10, marginTop: -20, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: theme.palette.canvas, width: '100%', maxWidth: 720, alignSelf: 'center' },
-  badges: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  badge: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 999 },
-  badgeText: { color: '#fff', fontWeight: '700', fontSize: 13 },
-  time: { fontSize: 13, color: theme.palette.muted },
-  name: { fontFamily: theme.fontFamily.display, fontSize: 30, fontWeight: '700', color: theme.palette.ink, letterSpacing: -0.4 },
+  back: { position: 'absolute', left: 14, width: 44, height: 44, borderRadius: theme.radius.lg, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  banner: { position: 'absolute', left: 0, bottom: 20 },
+  content: { padding: 20, gap: 10, backgroundColor: theme.palette.canvas, width: '100%', maxWidth: 720, alignSelf: 'center' },
+  time: { fontSize: theme.font.sm, fontWeight: '700', color: theme.palette.inkSoft, textTransform: 'uppercase', letterSpacing: 0.5 },
+  name: { fontFamily: theme.fontFamily.display, fontSize: 48, lineHeight: 50, fontWeight: '800', color: theme.palette.ink, letterSpacing: -1.8 },
   line: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  lineText: { fontSize: 15, color: theme.palette.inkSoft, flexShrink: 1 },
-  verified: { flexDirection: 'row', alignItems: 'center', gap: 2, backgroundColor: theme.palette.foundSoft, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 },
+  lineText: { fontSize: theme.font.md, color: theme.palette.inkSoft, flexShrink: 1 },
+  verified: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   verifiedText: { fontSize: 12, fontWeight: '700', color: theme.colors.found },
-  card: { backgroundColor: '#fff', borderRadius: 14, borderWidth: 1, borderColor: theme.palette.line, paddingHorizontal: 14, marginTop: 6 },
+  card: { borderTopWidth: 2, borderBottomWidth: 2, borderColor: theme.palette.ink, marginTop: 10 },
   infoRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 12 },
   infoDivider: { borderBottomWidth: 1, borderBottomColor: theme.palette.line },
-  infoKey: { color: theme.palette.inkSoft, fontSize: 14 },
-  infoVal: { color: theme.palette.ink, fontSize: 14, fontWeight: '600' },
-  section: { fontFamily: theme.fontFamily.display, fontSize: 17, fontWeight: '700', color: theme.palette.ink, letterSpacing: -0.4, marginTop: 14 },
-  desc: { fontSize: 15, lineHeight: 22, color: theme.palette.ink },
+  infoKey: { color: theme.palette.inkSoft, fontSize: theme.font.md },
+  infoVal: { color: theme.palette.ink, fontSize: theme.font.md, fontWeight: '700' },
+  section: { fontFamily: theme.fontFamily.display, fontSize: theme.font.xl, fontWeight: '800', color: theme.palette.ink, letterSpacing: -0.6, marginTop: 22 },
+  desc: { fontSize: theme.font.lg, lineHeight: 26, color: theme.palette.ink, maxWidth: 620 },
   contactRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 11 },
   actions: { gap: 10, marginTop: 14 },
   owner: { gap: 10, marginTop: 10 },
@@ -317,7 +321,7 @@ const s = StyleSheet.create({
     paddingHorizontal: 16, paddingTop: 12, backgroundColor: theme.palette.surface,
     borderTopWidth: 1, borderTopColor: theme.palette.line, ...theme.shadow.card,
   },
-  toast: { position: 'absolute', alignSelf: 'center', backgroundColor: theme.palette.ink, paddingHorizontal: 18, paddingVertical: 12, borderRadius: 999, maxWidth: '90%' },
+  toast: { position: 'absolute', alignSelf: 'center', backgroundColor: theme.palette.ink, paddingHorizontal: 18, paddingVertical: 12, borderRadius: theme.radius.lg, maxWidth: '90%' },
   toastText: { color: '#fff', fontSize: 14, fontWeight: '600' },
   dialogTitle: { fontFamily: theme.fontFamily.display, fontSize: 20, fontWeight: '700', color: theme.palette.ink, letterSpacing: -0.4 },
   dialogText: { fontSize: 15, color: theme.palette.inkSoft, lineHeight: 21 },

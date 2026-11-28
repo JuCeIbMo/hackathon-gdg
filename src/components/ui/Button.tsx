@@ -43,7 +43,7 @@ export function Button({ label, onPress, variant = 'primary', icon, busy, disabl
         s.btn,
         !block && s.inline,
         { backgroundColor: BG[variant] },
-        variant === 'outline' && { borderWidth: 1.5, borderColor: theme.palette.line },
+        variant === 'outline' && { borderWidth: 2, borderColor: theme.palette.ink },
         pressed && { transform: [{ scale: 0.98 }], opacity: 0.9 },
         disabled && { opacity: 0.5 },
       ]}

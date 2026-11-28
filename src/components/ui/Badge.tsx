@@ -1,40 +1,46 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { theme } from '@/theme';
+import { RibbonTail } from '@/components/ui/Ribbon';
+import { onRibbon, theme } from '@/theme';
 
 type Props = {
   label: string;
-  /** Color de fondo (sólido) o del texto si `soft`. */
+  /** Color de la cinta (o del texto si `soft`). */
   color?: string;
-  /** Versión suave: fondo tenue + texto de color. */
+  /** Versión suave: fondo tenue + texto de color, sin cola. */
   soft?: boolean;
   icon?: React.ComponentProps<typeof Ionicons>['name'];
-  /** Para ponerlo sobre fotos: agrega un borde blanco sutil. */
+  /** Compatibilidad: sobre fotos la cinta ya se lee sola. */
   onPhoto?: boolean;
 };
 
-/** Etiqueta pequeña (estado, especie, "Verificado"). Texto siempre legible sobre el fondo. */
-export function Badge({ label, color = theme.colors.primary, soft = false, icon, onPhoto = false }: Props) {
-  const fg = soft ? color : '#fff';
+const H = 24;
+
+/** Etiqueta de estado como cinta corta con cola de golondrina («Perdida», «Encontrada»…). */
+export function Badge({ label, color = theme.colors.primary, soft = false, icon }: Props) {
+  if (soft) {
+    return (
+      <View style={[s.soft, { backgroundColor: `${color}1A` }]}>
+        {icon && <Ionicons name={icon} size={13} color={color} />}
+        <Text style={[s.text, { color }]}>{label}</Text>
+      </View>
+    );
+  }
+  const fg = onRibbon(color);
   return (
-    <View
-      style={[
-        s.badge,
-        { backgroundColor: soft ? `${color}1F` : color },
-        onPhoto && s.onPhoto,
-      ]}
-    >
-      {icon && <Ionicons name={icon} size={12} color={fg} />}
-      <Text style={[s.text, { color: fg }]}>{label}</Text>
+    <View style={s.wrap}>
+      <View style={[s.body, { backgroundColor: color }]}>
+        {icon && <Ionicons name={icon} size={13} color={fg} />}
+        <Text style={[s.text, { color: fg }]}>{label}</Text>
+      </View>
+      <RibbonTail color={color} width={H} depth={8} dir="right" />
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  badge: {
-    flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start',
-    paddingHorizontal: 10, paddingVertical: 5, borderRadius: theme.radius.pill,
-  },
-  onPhoto: { borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.85)' },
-  text: { fontSize: theme.font.xs, fontWeight: '700', letterSpacing: 0.2 },
+  wrap: { flexDirection: 'row', alignSelf: 'flex-start' },
+  body: { height: H, flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: 8, paddingRight: 4 },
+  soft: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', paddingHorizontal: 8, height: H, borderRadius: theme.radius.sm },
+  text: { fontSize: theme.font.xs, fontWeight: '800', letterSpacing: 0.3, textTransform: 'uppercase' },
 });
