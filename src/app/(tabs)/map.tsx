@@ -19,7 +19,6 @@ import { theme } from '@/theme';
 
 const KEY = ['map-pets'];
 const NEW_MS = 3000;
-const MAPS_KEY = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY;
 const FILTER: FeedFilter = { status: 'all', search: '', sort: 'recent' };
 
 export default function MapTab() {
@@ -101,31 +100,6 @@ export default function MapTab() {
 
   const selectedPet = selected ? pets.find((p) => p.id === selected.petId) : undefined;
 
-  if (!MAPS_KEY) {
-    const list = petsToPins(pets, sightings);
-    return (
-      <View style={[s.root, { paddingTop: insets.top + 12 }]}>
-        <Text style={s.title}>Mapa</Text>
-        <View style={s.fallback}>
-          <Ionicons name="map-outline" size={28} color={theme.colors.primary} />
-          <Text style={s.fallbackText}>Configura EXPO_PUBLIC_GOOGLE_MAPS_API_KEY para ver el mapa</Text>
-        </View>
-        {isLoading ? <ActivityIndicator style={{ marginTop: 24 }} /> : null}
-        {!isLoading && list.length === 0 ? (
-          <EmptyState icon="paw-outline" title="Sin mascotas con ubicación" hint="Aún no hay publicaciones con ubicación." />
-        ) : null}
-        <ScrollView contentContainerStyle={{ padding: 16, gap: 10 }}>
-          {list.map((p) => (
-            <Pressable key={p.id} style={s.row} onPress={() => router.push(`/pet/${p.petId}`)}>
-              <View style={[s.dot, { backgroundColor: PIN_COLOR[p.kind] }]} />
-              <Text style={s.rowText}>{p.title}</Text>
-            </Pressable>
-          ))}
-        </ScrollView>
-      </View>
-    );
-  }
-
   return (
     <View style={s.full}>
       <PetMap pins={pins} center={center} onPinPress={setSelected} />
@@ -179,11 +153,6 @@ const s = StyleSheet.create({
   badge: { alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999 },
   badgeText: { color: '#fff', fontSize: 12, fontWeight: '700' },
   link: { color: theme.colors.primary, fontWeight: '700', fontSize: 14 },
-  fallback: {
-    marginHorizontal: 16, padding: 16, borderRadius: 14, backgroundColor: '#FFF7ED', borderWidth: 1,
-    borderColor: '#FED7AA', flexDirection: 'row', gap: 12, alignItems: 'center',
-  },
-  fallbackText: { flex: 1, color: '#9A3412', fontWeight: '600' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fff', padding: 14, borderRadius: 12 },
   dot: { width: 12, height: 12, borderRadius: 6 },
   rowText: { fontWeight: '600', color: '#111827' },

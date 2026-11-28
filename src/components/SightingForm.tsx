@@ -14,7 +14,6 @@ import { theme } from '@/theme';
 import type { LatLng } from '@/types';
 
 export const SIGHTING_THANKS = '¡Gracias! Avisamos a su familia.';
-const MAPS_KEY = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY;
 const NOTE_MAX = 280;
 const WHEN = [
   { label: 'Ahora', mins: 0 },
@@ -116,8 +115,7 @@ export function SightingForm({ petId, petName, petLocation, onDone, onCancel }: 
 
       <Text style={s.label}>¿Dónde la viste?</Text>
       <Button variant="outline" icon="locate" label={loc ? 'Ubicación marcada (actualizar)' : 'Usar mi ubicación'} busy={locating} onPress={useGps} />
-      {MAPS_KEY ? (
-        <View style={s.map}>
+      <View style={s.map}>
           <PetMap
             pins={loc ? [{ id: 'here', kind: 'sighting', lat: loc.lat, lng: loc.lng, petId, title: 'Aquí', photo: null }] : []}
             center={loc ?? petLocation ?? undefined}
@@ -126,8 +124,7 @@ export function SightingForm({ petId, petName, petLocation, onDone, onCancel }: 
             onMapPress={setLoc}
           />
         </View>
-      ) : null}
-      <Text style={s.hint}>{loc ? `Marcado: ${loc.lat.toFixed(4)}, ${loc.lng.toFixed(4)}` : MAPS_KEY ? 'O toca el mapa para marcar el lugar.' : 'Usa tu ubicación para marcar el lugar.'}</Text>
+      <Text style={s.hint}>{loc ? `Marcado: ${loc.lat.toFixed(4)}, ${loc.lng.toFixed(4)}` : 'O toca el mapa para marcar el lugar.'}</Text>
 
       <Text style={s.label}>¿Cuándo?</Text>
       <View style={s.chips}>
