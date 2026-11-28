@@ -101,3 +101,17 @@ export type Match = {
 export type MatchView = Match & { lost: PetCard; found: PetCard | null };
 
 export type SearchResult = { pet: PetCard; score: number; reasons: string[] };
+
+export type Sighting = {
+  id: string;
+  pet_id: string;
+  reporter_id: string | null;
+  reporter_name: string | null;
+  photo_url: string | null;
+  lat: number;
+  lng: number;
+  note: string | null;
+  seen_at: string;
+  ai_confidence: number | null;
+  created_at: string;
+};

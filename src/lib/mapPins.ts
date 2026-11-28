@@ -10,6 +10,8 @@ export type Pin = {
   title: string;
   photo: string | null;
   isNew?: boolean;
+  /** Texto dentro del marcador (p. ej. número en el rastro). */
+  label?: string;
 };
 
 /** Forma mínima de un avistamiento (el tipo completo lo define T14). */

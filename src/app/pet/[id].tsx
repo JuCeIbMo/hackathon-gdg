@@ -12,6 +12,9 @@ import { Button } from '@/components/Button';
 import { ModalSheet } from '@/components/ModalSheet';
 import { ResolveDialog } from '@/components/ResolveDialog';
 import { EmptyState } from '@/components/EmptyState';
+import { SightingForm } from '@/components/SightingForm';
+import { SightingTrail } from '@/components/SightingTrail';
+import { listSightings } from '@/api/sightings';
 import { mapsUrl, petContactMessage, whatsappUrl } from '@/lib/contact';
 import { SPECIES_LABEL, STATUS_COLOR, STATUS_LABEL } from '@/lib/labels';
 import { timeAgo } from '@/lib/time';
@@ -29,10 +32,11 @@ export default function PetDetail() {
   const { session } = useAuth();
   const [width, setWidth] = useState(0);
   const [index, setIndex] = useState(0);
-  const [sheet, setSheet] = useState<null | 'resolve' | 'delete'>(null);
+  const [sheet, setSheet] = useState<null | 'resolve' | 'delete' | 'sighting'>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const pet = useQuery({ queryKey: ['pet', id], queryFn: () => getPetCard(id) });
+  const sightings = useQuery({ queryKey: ['sightings', id], queryFn: () => listSightings(id), enabled: pet.data?.status === 'lost' });
   const fav = useQuery({ queryKey: ['fav', id, session?.user.id], queryFn: () => isFavorite(id), enabled: !!session });
 
   const toggle = useMutation({
@@ -189,6 +193,14 @@ export default function PetDetail() {
             </>
           )}
 
+          {p.status === 'lost' && (
+            <>
+              <Button variant="primary" icon="eye" label="Lo vi aquí" onPress={() => setSheet('sighting')} />
+              <Text style={s.section}>Avistamientos</Text>
+              <SightingTrail petId={p.id} petName={p.name} isOwner={isOwner} sightings={sightings.data ?? []} />
+            </>
+          )}
+
           <View style={s.actions}>
             <Button variant="outline" icon="share-social-outline" label="Compartir publicación" onPress={share} />
             <Button
@@ -222,6 +234,15 @@ export default function PetDetail() {
 
       <ModalSheet visible={sheet === 'resolve'} onClose={() => setSheet(null)}>
         <ResolveDialog onResolve={(r) => resolve.mutate(r)} />
+      </ModalSheet>
+      <ModalSheet visible={sheet === 'sighting'} onClose={() => setSheet(null)}>
+        <SightingForm
+          petId={p.id}
+          petName={p.name}
+          petLocation={p.lat !== null && p.lng !== null ? { lat: p.lat, lng: p.lng } : null}
+          onCancel={() => setSheet(null)}
+          onDone={(msg) => { setSheet(null); qc.invalidateQueries({ queryKey: ['sightings', id] }); flash(msg); }}
+        />
       </ModalSheet>
       <ModalSheet visible={sheet === 'delete'} onClose={() => setSheet(null)}>
         <View style={{ gap: 12 }}>

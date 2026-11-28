@@ -12,7 +12,7 @@ export type { PetMapProps };
 
 const CSS = `
 @keyframes roquito-pulse { 0% { box-shadow: 0 0 0 0 var(--pc); transform: scale(1);} 70% { box-shadow: 0 0 0 22px transparent; transform: scale(1.25);} 100% { box-shadow: 0 0 0 0 transparent; transform: scale(1);} }
-.roquito-pin { width: 22px; height: 22px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.35); cursor: pointer; }
+.roquito-pin { display:flex; align-items:center; justify-content:center; color:#111; font: 700 12px sans-serif; width: 22px; height: 22px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.35); cursor: pointer; }
 .roquito-pin.is-new { animation: roquito-pulse 1s ease-out 3; }
 `;
 
@@ -46,7 +46,7 @@ function Markers({ pins, onPinPress }: { pins: Pin[]; onPinPress: (p: Pin) => vo
           <div
             className={`roquito-pin${p.isNew ? ' is-new' : ''}`}
             style={{ background: PIN_COLOR[p.kind], ['--pc' as string]: PIN_COLOR[p.kind] }}
-          />
+          >{p.label ?? null}</div>
         </AdvancedMarker>
       ))}
     </>
@@ -76,7 +76,7 @@ function Recenter({ center }: { center?: LatLng }) {
   return null;
 }
 
-export function PetMap({ pins, center, onPinPress, polyline }: PetMapProps) {
+export function PetMap({ pins, center, onPinPress, polyline, onMapPress, zoom }: PetMapProps) {
   const key = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY ?? '';
   const initial = useMemo(() => center ?? TARIJA_CENTER, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
@@ -86,7 +86,8 @@ export function PetMap({ pins, center, onPinPress, polyline }: PetMapProps) {
         mapId="DEMO_MAP_ID"
         style={{ width: '100%', height: '100%' }}
         defaultCenter={initial}
-        defaultZoom={14}
+        defaultZoom={zoom ?? 14}
+        onClick={(e) => { const ll = e.detail.latLng; if (ll && onMapPress) onMapPress({ lat: ll.lat, lng: ll.lng }); }}
         gestureHandling="greedy"
         disableDefaultUI
         zoomControl
