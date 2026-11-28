@@ -76,3 +76,24 @@ export type AppNotification = {
   read_at: string | null;
   created_at: string;
 };
+
+export type MatchStatus = 'pending' | 'confirmed' | 'dismissed';
+
+export type Match = {
+  id: string;
+  lost_pet_id: string;
+  found_pet_id: string | null;
+  finder_id: string | null;
+  finder_photo_url: string | null;
+  finder_phone: string | null;
+  finder_lat: number | null;
+  finder_lng: number | null;
+  score: number;
+  reasons: string[];
+  status: MatchStatus;
+  created_at: string;
+};
+
+export type MatchView = Match & { lost: PetCard; found: PetCard | null };
+
+export type SearchResult = { pet: PetCard; score: number; reasons: string[] };

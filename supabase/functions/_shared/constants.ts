@@ -5,3 +5,5 @@ export const AI_TIMEOUT_MS = 20_000;
 export const MAX_IMAGES = 4;
 export const MAX_IMAGE_BASE64_CHARS = 6_000_000; // ~4.5 MB por imagen
 export const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
+export const SEARCH_RESULTS = 3;
+export const SEARCH_MIN_SCORE = 30; // por debajo de esto no se muestra como resultado
