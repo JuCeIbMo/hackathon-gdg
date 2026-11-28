@@ -14,6 +14,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { SightingForm } from '@/components/SightingForm';
 import { SightingTrail } from '@/components/SightingTrail';
 import { listSightings } from '@/api/sightings';
+import { listMatchesForPet } from '@/api/matches';
 import { mapsUrl, petContactMessage, whatsappUrl } from '@/lib/contact';
 import { SPECIES_LABEL, STATUS_COLOR, STATUS_LABEL } from '@/lib/labels';
 import { timeAgo } from '@/lib/time';
@@ -36,6 +37,8 @@ export default function PetDetail() {
 
   const pet = useQuery({ queryKey: ['pet', id], queryFn: () => getPetCard(id) });
   const sightings = useQuery({ queryKey: ['sightings', id], queryFn: () => listSightings(id), enabled: pet.data?.status === 'lost' });
+  const isOwnerEarly = !!session && pet.data?.owner_id === session.user.id;
+  const matches = useQuery({ queryKey: ['pet-matches', id], queryFn: () => listMatchesForPet(id), enabled: isOwnerEarly && pet.data?.status === 'lost' });
   const resolve = useMutation({
     mutationFn: (r: ResolutionType) => resolvePet(id, r),
     onSuccess: () => {
@@ -184,6 +187,28 @@ export default function PetDetail() {
             </>
           )}
 
+          {isOwner && p.status === 'lost' && (
+            <>
+              <Text style={s.section}>Posibles coincidencias ({matches.data?.length ?? 0})</Text>
+              {(matches.data ?? []).length === 0 ? (
+                <Text style={s.desc}>Aún no hay coincidencias. Te avisaremos cuando alguien reporte una mascota parecida.</Text>
+              ) : (
+                <View style={s.card}>
+                  {matches.data!.map((m, i, arr) => (
+                    <Pressable key={m.id} accessibilityRole="button" onPress={() => router.push(`/match/${m.id}` as any)} style={[s.matchRow, i < arr.length - 1 && s.infoDivider]}>
+                      {m.photo ? <Image source={{ uri: m.photo }} style={s.matchPhoto} contentFit="cover" /> : <View style={[s.matchPhoto, s.noPhotoSmall]}><Ionicons name="paw" size={22} color={theme.palette.line} /></View>}
+                      <View style={{ flex: 1 }}>
+                        <Text style={s.infoVal}>{m.score}% de coincidencia</Text>
+                        <Text style={s.lineText}>{m.status === 'confirmed' ? 'Confirmada' : 'Por revisar'}</Text>
+                      </View>
+                      <Ionicons name="chevron-forward" size={18} color={theme.palette.inkSoft} />
+                    </Pressable>
+                  ))}
+                </View>
+              )}
+            </>
+          )}
+
           {p.status === 'lost' && (
             <>
               <Text style={s.section}>Avistamientos</Text>
@@ -290,6 +315,9 @@ const s = StyleSheet.create({
   infoVal: { color: theme.palette.ink, fontSize: 14, fontWeight: '600' },
   section: { fontFamily: theme.fontFamily.display, fontSize: 17, fontWeight: '700', color: theme.palette.ink, letterSpacing: -0.4, marginTop: 14 },
   desc: { fontSize: 15, lineHeight: 22, color: theme.palette.ink },
+  matchRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
+  matchPhoto: { width: 56, height: 56, borderRadius: 10, backgroundColor: theme.palette.line },
+  noPhotoSmall: { alignItems: 'center', justifyContent: 'center' },
   contactRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 11 },
   actions: { gap: 10, marginTop: 14 },
   owner: { gap: 10, marginTop: 10 },

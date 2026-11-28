@@ -32,3 +32,25 @@ export function matchContactPhone(v: MatchView, viewerId: string): string | null
   if (viewerId === v.lost.owner_id) return v.found?.contact_phone ?? v.finder_phone ?? null;
   return v.lost.contact_phone ?? null;
 }
+
+export type PetMatchRow = Match & { photo: string | null };
+
+/** Coincidencias no descartadas de una mascota perdida, mejores primero, con foto para listar. */
+export async function listMatchesForPet(petId: string): Promise<PetMatchRow[]> {
+  const { data, error } = await supabase
+    .from('matches')
+    .select('*')
+    .eq('lost_pet_id', petId)
+    .neq('status', 'dismissed')
+    .order('score', { ascending: false });
+  if (error) throw error;
+  const rows = (data ?? []) as Match[];
+  const ids = rows.map((m) => m.found_pet_id).filter((x): x is string => !!x);
+  const photos = new Map<string, string | null>();
+  if (ids.length > 0) {
+    const { data: cards, error: e2 } = await supabase.from('pet_cards').select('id, photos').in('id', ids);
+    if (e2) throw e2;
+    for (const c of (cards ?? []) as { id: string; photos: string[] | null }[]) photos.set(c.id, c.photos?.[0] ?? null);
+  }
+  return rows.map((m) => ({ ...m, photo: (m.found_pet_id && photos.get(m.found_pet_id)) || m.finder_photo_url || null }));
+}
