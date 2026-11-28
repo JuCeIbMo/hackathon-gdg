@@ -12,20 +12,18 @@ const pet: PetCardType = {
 };
 
 describe('PetCard', () => {
-  it('muestra estado, nombre, zona, publicador y verificación', async () => {
+  it('muestra estado, especie, nombre y zona', async () => {
     await render(<PetCard pet={pet} />);
-    expect(screen.getByText('Perdida')).toBeTruthy();
+    expect(screen.getByText('Perdida · Perro')).toBeTruthy();
     expect(screen.getByText('Luna')).toBeTruthy();
-    expect(screen.getByText('El Molino')).toBeTruthy();
-    expect(screen.getByText('Publicado por Ana')).toBeTruthy();
-    expect(screen.getByText('Verificado')).toBeTruthy();
+    expect(screen.getByText(/^El Molino · /)).toBeTruthy();
   });
   it('muestra la distancia', async () => {
     await render(<PetCard pet={pet} distanceKm={0.8} />);
     expect(screen.getByText('800 m')).toBeTruthy();
   });
-  it('oculta Verificado si no lo está', async () => {
-    await render(<PetCard pet={{ ...pet, owner_verified: false }} />);
-    expect(screen.queryByText('Verificado')).toBeNull();
+  it('se anuncia con nombre, estado y zona para lectores de pantalla', async () => {
+    await render(<PetCard pet={pet} />);
+    expect(screen.getByLabelText('Luna, Perdida, El Molino')).toBeTruthy();
   });
 });

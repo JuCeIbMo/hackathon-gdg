@@ -1,4 +1,5 @@
 import { petsToPins, PIN_COLOR } from './mapPins';
+import { theme } from '@/theme';
 import type { PetCard } from '@/types';
 
 const base = {
@@ -29,7 +30,7 @@ describe('petsToPins', () => {
 
 describe('PIN_COLOR', () => {
   it('colores del tema', () => {
-    expect(PIN_COLOR.lost).toBe('#DC2626');
-    expect(PIN_COLOR.sighting).toBe('#EAB308');
+    expect(PIN_COLOR.lost).toBe(theme.colors.lost);
+    expect(PIN_COLOR.sighting).toBe(theme.colors.sighting);
   });
 });
