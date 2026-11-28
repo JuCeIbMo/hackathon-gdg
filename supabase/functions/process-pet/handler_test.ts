@@ -159,3 +159,19 @@ Deno.test('la alerta sale aunque la IA falle (sin color en el título)', async (
     await cleanup(db, [owner, n1]);
   }
 });
+
+Deno.test('si embed falla: la mascota se guarda con descripción y responde matches 0', async () => {
+  const a = await makeUser(db);
+  const lost = await makePet(db, a, { name: 'SinEmbed', status: 'lost' });
+  try {
+    const bad = { ...ai, embed: () => Promise.reject(new Error('gemini down')) };
+    const r = await run(lost, { ...deps(a), ai: bad });
+    assertEquals(r.status, 200);
+    assertEquals(r.body.matches, 0);
+    const { data } = await db.from('pets').select('ai_description,embedding').eq('id', lost).single();
+    assertEquals(data!.embedding, null);
+    assertEquals(data!.ai_description?.species, 'dog');
+  } finally {
+    await cleanup(db, [a]);
+  }
+});

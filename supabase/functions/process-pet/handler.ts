@@ -117,7 +117,14 @@ async function alertNeighbours(deps: Deps, pet: any, description: AiDescription 
 
 async function runMatching(deps: Deps, pet: any, images: ImagePart[], description: AiDescription): Promise<number> {
   const { db, ai } = deps;
-  const embedding = await ai.embed(descriptionToText(description));
+  let embedding: number[];
+  try {
+    embedding = await ai.embed(descriptionToText(description));
+  } catch (e) {
+    // La mascota ya está guardada; sin embedding simplemente no hay matching.
+    console.error('process-pet: embed falló, se omite el matching', e);
+    return 0;
+  }
   const { error: embErr } = await db.from('pets').update({ embedding: toVector(embedding) }).eq('id', pet.id);
   if (embErr) throw embErr;
 

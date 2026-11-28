@@ -1,12 +1,12 @@
 /// <reference lib="deno.ns" />
-import { createAiClient } from '../_shared/ai.ts';
+import { createCachedAiClient } from '../_shared/ai_cache.ts';
 import { serviceClient } from '../_shared/clients.ts';
 import { fetchImageParts } from '../_shared/images.ts';
 import { createPushSender, supabaseNotifyDb } from '../_shared/notify.ts';
 import { handle, type SightingDb } from './handler.ts';
 
 const env = (k: string) => Deno.env.get(k);
-const ai = createAiClient(env);
+const ai = createCachedAiClient(env, serviceClient());
 const admin = serviceClient();
 const pushPromise = createPushSender(env);
 

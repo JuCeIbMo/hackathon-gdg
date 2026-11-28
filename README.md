@@ -57,4 +57,20 @@ npm run web               # en otra terminal (sin CI=1: con CI Metro no recarga 
 npm run e2e               # E2E_PORT=8083 si la web corre en otro puerto (por defecto 8081)
 ```
 
+### Resiliencia de la IA y caché de fotos
+
+Gemini prueba una cadena de modelos (`GEMINI_MODEL`, luego `GEMINI_FALLBACK_MODELS`, cada intento con `AI_TIMEOUT_MS`). Si todos fallan, `ai-describe-pet` responde 502 y la app muestra el formulario manual; el matching cae a una comparación local por embeddings. Las descripciones se cachean por SHA-256 de la foto en la tabla `ai_cache`.
+
+La caché se indexa por los bytes exactos que recibe la función. La app web recomprime la foto antes de enviarla (`photoToAiImage`), así que un archivo original NO produce el mismo hash que la foto subida desde la app. Para precalentar de forma fiable:
+
+1. Ensayo en vivo: antes de la demo, sube cada foto desde la app con la IA real. El primer describe exitoso se guarda solo en `ai_cache` (el log de `fn:serve` muestra el modelo y los ms); en la demo será un acierto instantáneo (`ai_cache: acierto`). Funciona en el mismo navegador/dispositivo, que recodifica de forma determinista.
+2. Script, cuando tengas los bytes exactos (p. ej. la imagen que envía la app, o llamadas directas a la función): reintenta hasta 5 veces con backoff y guarda la descripción real.
+
+```bash
+deno run -A scripts/warm-ai-cache.ts <img1> <img2> ...
+# producción: --db-url https://<ref>.supabase.co --service-key <service_role>
+```
+
+Requiere `supabase start` y `GEMINI_API_KEY` en `supabase/.env.local`.
+
 Primera vez: `npx playwright install chromium`. Hacer `npm run db:reset` antes de cada corrida.

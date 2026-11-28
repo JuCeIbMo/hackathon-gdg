@@ -1,13 +1,13 @@
 /// <reference lib="deno.ns" />
-import { createAiClient } from '../_shared/ai.ts';
+import { createCachedAiClient } from '../_shared/ai_cache.ts';
 import { serviceClient, userClient } from '../_shared/clients.ts';
 import { createPushSender } from '../_shared/notify.ts';
 import { loadPhotos } from '../_shared/photos.ts';
 import { handle } from './handler.ts';
 
 const env = (k: string) => Deno.env.get(k);
-const ai = createAiClient(env);
 const db = serviceClient();
+const ai = createCachedAiClient(env, db);
 
 Deno.serve(async (req) => {
   const push = await createPushSender(env);
