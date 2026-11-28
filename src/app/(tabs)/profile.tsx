@@ -10,6 +10,7 @@ import { updateMyProfile } from '@/api/profile';
 import { AlertSettings } from '@/components/AlertSettings';
 import { getCurrentLatLng } from '@/lib/location';
 import { Button } from '@/components/Button';
+import { VerificationAction } from '@/components/VerificationAction';
 import { Screen } from '@/components/Screen';
 import { SignInPrompt } from '@/components/SignInPrompt';
 import { theme } from '@/theme';
@@ -107,6 +108,7 @@ export default function ProfileTab() {
             <Text style={[s.pillText, { color: v.color }]}>{v.label}</Text>
           </View>
         </View>
+        <VerificationAction />
         {profile && profile.home_lat == null && (
           <View style={s.banner}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>

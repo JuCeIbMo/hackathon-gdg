@@ -27,3 +27,9 @@ export async function updateMyProfile(
   if (error) throw error;
   return data as Profile;
 }
+
+/** Pide verificación de la cuenta (none/rejected -> pending). */
+export async function requestVerification(): Promise<void> {
+  const { error } = await supabase.rpc('request_verification');
+  if (error) throw error;
+}
