@@ -1,0 +1,10 @@
+export const MATCH_THRESHOLD = 70;
+export const MATCH_WINDOW_DAYS = 90;
+export const CANDIDATES_K = 10;
+export const SEARCH_RESULTS = 3;
+export const MAX_PHOTOS = 4;
+export const PHOTO_MAX_SIDE = 1280;
+export const PHOTO_QUALITY = 0.8;
+export const ALERT_RADII = [1, 3, 5] as const;
+export const DEFAULT_ALERT_RADIUS = 3;
+export const TARIJA_CENTER = { lat: -21.5355, lng: -64.7296 };
