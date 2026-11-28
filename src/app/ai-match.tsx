@@ -55,7 +55,7 @@ function ResultCard({ r, uri, busy, onContact }: { r: SearchResult; uri: string;
           <Image source={{ uri }} style={s.photo} contentFit="cover" />
           <Text style={s.photoLabel}>Tu foto</Text>
         </View>
-        <Ionicons name="swap-horizontal" size={22} color="#9CA3AF" />
+        <Ionicons name="swap-horizontal" size={22} color={theme.palette.muted} />
         <View style={s.photoCol}>
           <Image source={{ uri: r.pet.cover_url ?? undefined }} style={s.photo} contentFit="cover" />
           <Text style={s.photoLabel} numberOfLines={1}>{r.pet.name}</Text>
@@ -164,7 +164,7 @@ export default function AiMatch() {
     <View style={[s.root, { paddingTop: insets.top + 8 }]}>
       <View style={s.header}>
         <Pressable accessibilityLabel="Volver" onPress={back} style={s.back}>
-          <Ionicons name="arrow-back" size={22} color="#111827" />
+          <Ionicons name="arrow-back" size={22} color={theme.palette.ink} />
         </Pressable>
         <Text style={s.title}>Buscar con IA</Text>
       </View>
@@ -187,7 +187,7 @@ export default function AiMatch() {
           <View style={{ gap: 16 }}>
             {results.length === 0 ? (
               <View style={s.empty}>
-                <Ionicons name="search-outline" size={34} color="#9CA3AF" />
+                <Ionicons name="search-outline" size={34} color={theme.palette.muted} />
                 <Text style={s.emptyTitle}>No encontramos coincidencias entre las mascotas perdidas</Text>
                 <Text style={s.emptyHint}>Si lo publicas como encontrado, su familia podrá verlo.</Text>
               </View>
@@ -208,36 +208,36 @@ export default function AiMatch() {
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#FAFAF9' },
+  root: { flex: 1, backgroundColor: theme.palette.canvas },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingBottom: 4 },
-  back: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#fff', borderWidth: 1, borderColor: '#E5E7EB', alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 22, fontWeight: '800', color: '#111827' },
+  back: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#fff', borderWidth: 1, borderColor: theme.palette.line, alignItems: 'center', justifyContent: 'center' },
+  title: { fontFamily: theme.fontFamily.display, fontSize: 22, fontWeight: '700', color: theme.palette.ink, letterSpacing: -0.4 },
   content: { padding: 16, paddingBottom: 48, width: '100%', maxWidth: 520, alignSelf: 'center' },
   intro: { alignItems: 'center', gap: 12, paddingTop: 24 },
   hero: { width: 84, height: 84, borderRadius: 42, backgroundColor: '#FFF1E8', alignItems: 'center', justifyContent: 'center' },
-  introTitle: { fontSize: 22, fontWeight: '800', color: '#111827', textAlign: 'center' },
-  introText: { fontSize: 15, color: '#6B7280', textAlign: 'center', lineHeight: 22 },
+  introTitle: { fontFamily: theme.fontFamily.display, fontSize: 22, fontWeight: '700', color: theme.palette.ink, letterSpacing: -0.4, textAlign: 'center' },
+  introText: { fontSize: 15, color: theme.palette.inkSoft, textAlign: 'center', lineHeight: 22 },
   buttons: { alignSelf: 'stretch', gap: 10, marginTop: 12 },
   searching: { alignItems: 'center', gap: 12, paddingTop: 48 },
   pulseWrap: { width: 140, height: 140, alignItems: 'center', justifyContent: 'center', marginBottom: 24 },
   ring: { position: 'absolute', width: 140, height: 140, borderRadius: 70, borderWidth: 3, borderColor: theme.colors.primary },
   searchPhoto: { width: 140, height: 140, borderRadius: 70, borderWidth: 4, borderColor: theme.colors.primary },
   searchingText: { fontSize: 18, fontWeight: '800', color: theme.colors.primary, textAlign: 'center' },
-  searchingHint: { fontSize: 14, color: '#6B7280', textAlign: 'center' },
-  found: { fontSize: 16, fontWeight: '700', color: '#111827' },
-  card: { backgroundColor: '#fff', borderRadius: 18, borderWidth: 1, borderColor: '#F0F0F0', padding: 14, gap: 10 },
+  searchingHint: { fontSize: 14, color: theme.palette.inkSoft, textAlign: 'center' },
+  found: { fontFamily: theme.fontFamily.display, fontSize: 16, fontWeight: '700', color: theme.palette.ink, letterSpacing: -0.4 },
+  card: { backgroundColor: '#fff', borderRadius: 18, borderWidth: 1, borderColor: theme.palette.line, padding: 14, gap: 10 },
   photos: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   photoCol: { flex: 1, gap: 4 },
-  photo: { width: '100%', aspectRatio: 1, borderRadius: 12, backgroundColor: '#F3F4F6' },
-  photoLabel: { fontSize: 12, color: '#6B7280', textAlign: 'center', fontWeight: '600' },
+  photo: { width: '100%', aspectRatio: 1, borderRadius: 12, backgroundColor: theme.palette.line },
+  photoLabel: { fontSize: 12, color: theme.palette.inkSoft, textAlign: 'center', fontWeight: '600' },
   scoreRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   score: { fontSize: 48, fontWeight: '900', letterSpacing: -1 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#DCFCE7', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: theme.palette.foundSoft, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 },
   chipText: { fontSize: 13, fontWeight: '700', color: theme.colors.found },
-  petLine: { fontSize: 15, fontWeight: '700', color: '#111827' },
+  petLine: { fontFamily: theme.fontFamily.display, fontSize: 15, fontWeight: '700', color: theme.palette.ink, letterSpacing: -0.4 },
   reasons: { gap: 4 },
-  reason: { fontSize: 14, color: '#374151', lineHeight: 20 },
+  reason: { fontSize: 14, color: theme.palette.ink, lineHeight: 20 },
   empty: { alignItems: 'center', gap: 8, paddingVertical: 24 },
-  emptyTitle: { fontSize: 17, fontWeight: '700', color: '#111827', textAlign: 'center' },
-  emptyHint: { fontSize: 14, color: '#6B7280', textAlign: 'center' },
+  emptyTitle: { fontFamily: theme.fontFamily.display, fontSize: 17, fontWeight: '700', color: theme.palette.ink, letterSpacing: -0.4, textAlign: 'center' },
+  emptyHint: { fontSize: 14, color: theme.palette.inkSoft, textAlign: 'center' },
 });

@@ -114,10 +114,14 @@ export default function PetDetail() {
     ['Tamaño', p.size ? SIZE[p.size] : null],
   ];
 
+  // Barra fija con la acción principal: el vecino ve "Lo vi aquí" sin tener que bajar.
+  const canSight = p.status === 'lost' && !isOwner;
+  const hasBar = !resolved && !isOwner && (canSight || !!wa);
+
   return (
     <View style={s.root}>
       <Stack.Screen options={{ headerShown: false }} />
-      <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
+      <ScrollView contentContainerStyle={{ paddingBottom: hasBar ? 120 : 40 }}>
         <View onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)} style={s.gallery}>
           {photos.length > 0 && width > 0 ? (
             <ScrollView
@@ -129,7 +133,7 @@ export default function PetDetail() {
               ))}
             </ScrollView>
           ) : (
-            <View style={[s.noPhoto]}><Ionicons name="paw" size={64} color="#D1D5DB" /></View>
+            <View style={[s.noPhoto]}><Ionicons name="paw" size={64} color={theme.palette.line} /></View>
           )}
           {photos.length > 1 && (
             <View style={s.dots}>
@@ -137,7 +141,7 @@ export default function PetDetail() {
             </View>
           )}
           <Pressable accessibilityLabel="Volver" onPress={goBack} style={[s.back, { top: insets.top + 10 }]}>
-            <Ionicons name="arrow-back" size={22} color="#111827" />
+            <Ionicons name="arrow-back" size={22} color={theme.palette.ink} />
           </Pressable>
           {resolved && (
             <View style={s.stamp}><Text style={s.stampText}>¡Volvió a casa!</Text></View>
@@ -157,7 +161,7 @@ export default function PetDetail() {
             <Text style={s.lineText}>{p.location_text}</Text>
           </View>
           <View style={s.line}>
-            <Ionicons name="person-circle-outline" size={18} color="#6B7280" />
+            <Ionicons name="person-circle-outline" size={18} color={theme.palette.inkSoft} />
             <Text style={s.lineText}>Publicado por {p.owner_name}</Text>
             {p.owner_verified && (
               <View style={s.verified}>
@@ -189,13 +193,11 @@ export default function PetDetail() {
                 {p.instagram && <ContactRow icon="logo-instagram" text={p.instagram} />}
                 {p.facebook && <ContactRow icon="logo-facebook" text={p.facebook} />}
               </View>
-              {wa && <Button variant="whatsapp" icon="logo-whatsapp" label="Contactar por WhatsApp" onPress={() => Linking.openURL(wa)} />}
             </>
           )}
 
           {p.status === 'lost' && (
             <>
-              <Button variant="primary" icon="eye" label="Lo vi aquí" onPress={() => setSheet('sighting')} />
               <Text style={s.section}>Avistamientos</Text>
               <SightingTrail petId={p.id} petName={p.name} isOwner={isOwner} sightings={sightings.data ?? []} />
             </>
@@ -226,8 +228,23 @@ export default function PetDetail() {
         </View>
       </ScrollView>
 
+      {hasBar && (
+        <View style={[s.bar, { paddingBottom: insets.bottom + 12 }]}>
+          {canSight && (
+            <View style={{ flex: 1 }}>
+              <Button variant="primary" icon="eye" label="Lo vi aquí" onPress={() => setSheet('sighting')} />
+            </View>
+          )}
+          {wa && (
+            <View style={{ flex: 1 }}>
+              <Button variant="whatsapp" icon="logo-whatsapp" label={canSight ? 'WhatsApp' : 'Contactar por WhatsApp'} onPress={() => Linking.openURL(wa)} />
+            </View>
+          )}
+        </View>
+      )}
+
       {notice && (
-        <View style={[s.toast, { bottom: insets.bottom + 24 }]} accessibilityLiveRegion="polite">
+        <View style={[s.toast, { bottom: insets.bottom + (hasBar ? 96 : 24) }]} accessibilityLiveRegion="polite">
           <Text style={s.toastText}>{notice}</Text>
         </View>
       )}
@@ -266,8 +283,8 @@ function ContactRow({ icon, text }: { icon: React.ComponentProps<typeof Ionicons
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#FAFAF9' },
-  gallery: { backgroundColor: '#F3F4F6', width: '100%', maxWidth: 720, alignSelf: 'center' },
+  root: { flex: 1, backgroundColor: theme.palette.canvas },
+  gallery: { backgroundColor: theme.palette.line, width: '100%', maxWidth: 720, alignSelf: 'center' },
   noPhoto: { height: 320, alignItems: 'center', justifyContent: 'center' },
   dots: { position: 'absolute', bottom: 28, alignSelf: 'center', flexDirection: 'row', gap: 6 },
   dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.6)' },
@@ -275,28 +292,33 @@ const s = StyleSheet.create({
   back: { position: 'absolute', left: 14, width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.92)', alignItems: 'center', justifyContent: 'center' },
   stamp: { position: 'absolute', top: 120, alignSelf: 'center', transform: [{ rotate: '-8deg' }], borderWidth: 4, borderColor: theme.colors.found, backgroundColor: 'rgba(255,255,255,0.92)', paddingHorizontal: 18, paddingVertical: 8, borderRadius: 12 },
   stampText: { color: theme.colors.found, fontWeight: '900', fontSize: 24 },
-  content: { padding: 20, gap: 10, marginTop: -20, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: '#FAFAF9', width: '100%', maxWidth: 720, alignSelf: 'center' },
+  content: { padding: 20, gap: 10, marginTop: -20, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: theme.palette.canvas, width: '100%', maxWidth: 720, alignSelf: 'center' },
   badges: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   badge: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 999 },
   badgeText: { color: '#fff', fontWeight: '700', fontSize: 13 },
-  time: { fontSize: 13, color: '#9CA3AF' },
-  name: { fontSize: 30, fontWeight: '800', color: '#111827' },
+  time: { fontSize: 13, color: theme.palette.muted },
+  name: { fontFamily: theme.fontFamily.display, fontSize: 30, fontWeight: '700', color: theme.palette.ink, letterSpacing: -0.4 },
   line: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  lineText: { fontSize: 15, color: '#4B5563', flexShrink: 1 },
-  verified: { flexDirection: 'row', alignItems: 'center', gap: 2, backgroundColor: '#DCFCE7', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 },
+  lineText: { fontSize: 15, color: theme.palette.inkSoft, flexShrink: 1 },
+  verified: { flexDirection: 'row', alignItems: 'center', gap: 2, backgroundColor: theme.palette.foundSoft, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 },
   verifiedText: { fontSize: 12, fontWeight: '700', color: theme.colors.found },
-  card: { backgroundColor: '#fff', borderRadius: 14, borderWidth: 1, borderColor: '#F0F0F0', paddingHorizontal: 14, marginTop: 6 },
+  card: { backgroundColor: '#fff', borderRadius: 14, borderWidth: 1, borderColor: theme.palette.line, paddingHorizontal: 14, marginTop: 6 },
   infoRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 12 },
-  infoDivider: { borderBottomWidth: 1, borderBottomColor: '#F3F4F6' },
-  infoKey: { color: '#6B7280', fontSize: 14 },
-  infoVal: { color: '#111827', fontSize: 14, fontWeight: '600' },
-  section: { fontSize: 17, fontWeight: '800', color: '#111827', marginTop: 14 },
-  desc: { fontSize: 15, lineHeight: 22, color: '#374151' },
+  infoDivider: { borderBottomWidth: 1, borderBottomColor: theme.palette.line },
+  infoKey: { color: theme.palette.inkSoft, fontSize: 14 },
+  infoVal: { color: theme.palette.ink, fontSize: 14, fontWeight: '600' },
+  section: { fontFamily: theme.fontFamily.display, fontSize: 17, fontWeight: '700', color: theme.palette.ink, letterSpacing: -0.4, marginTop: 14 },
+  desc: { fontSize: 15, lineHeight: 22, color: theme.palette.ink },
   contactRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 11 },
   actions: { gap: 10, marginTop: 14 },
   owner: { gap: 10, marginTop: 10 },
-  toast: { position: 'absolute', alignSelf: 'center', backgroundColor: '#111827', paddingHorizontal: 18, paddingVertical: 12, borderRadius: 999, maxWidth: '90%' },
+  bar: {
+    position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', gap: 10,
+    paddingHorizontal: 16, paddingTop: 12, backgroundColor: theme.palette.surface,
+    borderTopWidth: 1, borderTopColor: theme.palette.line, ...theme.shadow.card,
+  },
+  toast: { position: 'absolute', alignSelf: 'center', backgroundColor: theme.palette.ink, paddingHorizontal: 18, paddingVertical: 12, borderRadius: 999, maxWidth: '90%' },
   toastText: { color: '#fff', fontSize: 14, fontWeight: '600' },
-  dialogTitle: { fontSize: 20, fontWeight: '800', color: '#111827' },
-  dialogText: { fontSize: 15, color: '#4B5563', lineHeight: 21 },
+  dialogTitle: { fontFamily: theme.fontFamily.display, fontSize: 20, fontWeight: '700', color: theme.palette.ink, letterSpacing: -0.4 },
+  dialogText: { fontSize: 15, color: theme.palette.inkSoft, lineHeight: 21 },
 });

@@ -12,7 +12,7 @@ import type { Pin } from '@/lib/mapPins';
 import type { Sighting } from '@/types';
 
 const MAPS_KEY = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY;
-const BADGE: Record<string, string> = { 'Coincidencia alta': '#16A34A', 'Coincidencia media': '#CA8A04', 'Coincidencia baja': '#6B7280' };
+const BADGE: Record<string, string> = { 'Coincidencia alta': '#16A34A', 'Coincidencia media': '#CA8A04', 'Coincidencia baja': theme.palette.inkSoft };
 
 /** Mini-mapa con marcadores numerados + polilínea cronológica, y la línea de tiempo. */
 function ContactButton({ sightingId, petName }: { sightingId: string; petName: string }) {
@@ -66,13 +66,13 @@ export function SightingTrail({ petId, petName, isOwner, sightings }: { petId: s
 }
 
 const s = StyleSheet.create({
-  empty: { fontSize: 14, color: '#6B7280' },
-  map: { height: 220, borderRadius: 14, overflow: 'hidden', backgroundColor: '#E5E7EB' },
-  item: { flexDirection: 'row', gap: 12, alignItems: 'flex-start', backgroundColor: '#fff', borderRadius: 14, borderWidth: 1, borderColor: '#F0F0F0', padding: 12 },
+  empty: { fontSize: 14, color: theme.palette.inkSoft },
+  map: { height: 220, borderRadius: 14, overflow: 'hidden', backgroundColor: theme.palette.line },
+  item: { flexDirection: 'row', gap: 12, alignItems: 'flex-start', backgroundColor: '#fff', borderRadius: 14, borderWidth: 1, borderColor: theme.palette.line, padding: 12 },
   num: { width: 28, height: 28, borderRadius: 14, backgroundColor: theme.colors.sighting, alignItems: 'center', justifyContent: 'center' },
-  numText: { fontWeight: '800', color: '#111827', fontSize: 13 },
-  when: { fontSize: 14, fontWeight: '700', color: '#111827' },
-  note: { fontSize: 14, color: '#374151' },
+  numText: { fontWeight: '800', color: theme.palette.ink, fontSize: 13 },
+  when: { fontSize: 14, fontWeight: '700', color: theme.palette.ink },
+  note: { fontSize: 14, color: theme.palette.ink },
   badge: { alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999 },
   badgeText: { color: '#fff', fontSize: 12, fontWeight: '700' },
   photo: { width: 56, height: 56, borderRadius: 10 },

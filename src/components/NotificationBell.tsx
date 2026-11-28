@@ -43,7 +43,7 @@ export function NotificationBell() {
       style={s.btn}
       onPress={() => router.push('/notifications' as any)}
     >
-      <Ionicons name="notifications-outline" size={24} color="#111827" />
+      <Ionicons name="notifications-outline" size={24} color={theme.palette.ink} />
       {unread > 0 && (
         <View style={s.badge}>
           <Text style={s.badgeText}>{unread}</Text>

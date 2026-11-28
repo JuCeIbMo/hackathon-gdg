@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 import { Button } from './Button';
 import { PetMap } from './PetMap';
 import type { LatLng } from '@/types';
+import { theme } from '@/theme';
 
 /** Mapa para marcar "mi zona" con un toque. Solo web. */
 export function HomePicker({ initial, onPick }: { initial?: LatLng | null; onPick: (p: LatLng) => void }) {
@@ -17,7 +18,7 @@ export function HomePicker({ initial, onPick }: { initial?: LatLng | null; onPic
           onMapPress={setSel}
         />
       </View>
-      <Text style={{ fontSize: 13, color: '#6B7280' }}>
+      <Text style={{ fontSize: 13, color: theme.palette.inkSoft }}>
         {sel ? 'Toca otro punto para moverlo.' : 'Toca el mapa para marcar tu zona.'}
       </Text>
       <Button icon="checkmark" label="Guardar esta ubicación" disabled={!sel} onPress={() => sel && onPick(sel)} />

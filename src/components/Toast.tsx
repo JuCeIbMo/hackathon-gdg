@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
+import { theme } from '@/theme';
 
 type Props = { message: string | null; onHide: () => void; tone?: 'error' | 'info'; durationMs?: number };
 
@@ -15,7 +16,7 @@ export function Toast({ message, onHide, tone = 'info', durationMs = 5000 }: Pro
     <Pressable
       accessibilityRole="alert"
       onPress={onHide}
-      style={[s.toast, { backgroundColor: tone === 'error' ? '#991B1B' : '#111827' }]}
+      style={[s.toast, { backgroundColor: tone === 'error' ? '#991B1B' : theme.palette.ink }]}
     >
       <Text style={s.text}>{message}</Text>
     </Pressable>

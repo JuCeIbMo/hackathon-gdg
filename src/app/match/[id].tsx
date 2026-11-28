@@ -96,7 +96,7 @@ export default function MatchScreen() {
     <View style={[s.root, { paddingTop: insets.top + 8 }]}>
       <View style={s.header}>
         <Pressable accessibilityLabel="Volver" onPress={back} style={s.back}>
-          <Ionicons name="arrow-back" size={22} color="#111827" />
+          <Ionicons name="arrow-back" size={22} color={theme.palette.ink} />
         </Pressable>
         <Text style={s.title}>Posible coincidencia</Text>
       </View>
@@ -114,7 +114,7 @@ export default function MatchScreen() {
               <Text style={s.label}>Perdida</Text>
               <Text style={s.name} numberOfLines={1}>{m.lost.name}</Text>
             </View>
-            <Ionicons name="swap-horizontal" size={24} color="#9CA3AF" />
+            <Ionicons name="swap-horizontal" size={24} color={theme.palette.muted} />
             <View style={s.col}>
               <Image source={{ uri: otherPhoto ?? undefined }} style={s.photo} contentFit="cover" />
               <Text style={s.label}>Encontrada</Text>
@@ -134,7 +134,7 @@ export default function MatchScreen() {
           )}
 
           <View style={s.statusPill}>
-            <Ionicons name={m.status === 'confirmed' ? 'checkmark-circle' : m.status === 'dismissed' ? 'close-circle' : 'time-outline'} size={16} color="#374151" />
+            <Ionicons name={m.status === 'confirmed' ? 'checkmark-circle' : m.status === 'dismissed' ? 'close-circle' : 'time-outline'} size={16} color={theme.palette.ink} />
             <Text style={s.statusText}>{STATUS_TEXT[m.status]}</Text>
           </View>
 
@@ -170,23 +170,23 @@ export default function MatchScreen() {
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#FAFAF9' },
+  root: { flex: 1, backgroundColor: theme.palette.canvas },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingBottom: 4 },
-  back: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#fff', borderWidth: 1, borderColor: '#E5E7EB', alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 22, fontWeight: '800', color: '#111827' },
+  back: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#fff', borderWidth: 1, borderColor: theme.palette.line, alignItems: 'center', justifyContent: 'center' },
+  title: { fontFamily: theme.fontFamily.display, fontSize: 22, fontWeight: '700', color: theme.palette.ink, letterSpacing: -0.4 },
   content: { padding: 16, gap: 16, paddingBottom: 48, width: '100%', maxWidth: 520, alignSelf: 'center' },
   photos: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   col: { flex: 1, gap: 2 },
-  photo: { width: '100%', aspectRatio: 1, borderRadius: 14, backgroundColor: '#F3F4F6' },
-  label: { fontSize: 12, color: '#6B7280', fontWeight: '700', textAlign: 'center', marginTop: 4 },
-  name: { fontSize: 15, fontWeight: '800', color: '#111827', textAlign: 'center' },
+  photo: { width: '100%', aspectRatio: 1, borderRadius: 14, backgroundColor: theme.palette.line },
+  label: { fontSize: 12, color: theme.palette.inkSoft, fontWeight: '700', textAlign: 'center', marginTop: 4 },
+  name: { fontFamily: theme.fontFamily.display, fontSize: 15, fontWeight: '700', color: theme.palette.ink, letterSpacing: -0.4, textAlign: 'center' },
   scoreBox: { alignItems: 'center' },
   score: { fontSize: 64, fontWeight: '900', letterSpacing: -2 },
-  scoreLabel: { fontSize: 15, fontWeight: '700', color: '#374151' },
-  card: { backgroundColor: '#fff', borderRadius: 14, borderWidth: 1, borderColor: '#F0F0F0', padding: 14, gap: 6 },
-  cardTitle: { fontSize: 15, fontWeight: '800', color: '#111827', marginBottom: 2 },
-  reason: { fontSize: 14, color: '#374151', lineHeight: 20 },
-  statusPill: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'center', backgroundColor: '#F3F4F6', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999 },
-  statusText: { fontSize: 13, fontWeight: '700', color: '#374151' },
-  noPhone: { fontSize: 14, color: '#6B7280', textAlign: 'center' },
+  scoreLabel: { fontFamily: theme.fontFamily.display, fontSize: 15, fontWeight: '700', color: theme.palette.ink, letterSpacing: -0.4 },
+  card: { backgroundColor: '#fff', borderRadius: 14, borderWidth: 1, borderColor: theme.palette.line, padding: 14, gap: 6 },
+  cardTitle: { fontFamily: theme.fontFamily.display, fontSize: 15, fontWeight: '700', color: theme.palette.ink, letterSpacing: -0.4, marginBottom: 2 },
+  reason: { fontSize: 14, color: theme.palette.ink, lineHeight: 20 },
+  statusPill: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'center', backgroundColor: theme.palette.line, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999 },
+  statusText: { fontFamily: theme.fontFamily.display, fontSize: 13, fontWeight: '700', color: theme.palette.ink, letterSpacing: -0.4 },
+  noPhone: { fontSize: 14, color: theme.palette.inkSoft, textAlign: 'center' },
 });

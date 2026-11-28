@@ -12,19 +12,22 @@ type Props = {
 };
 
 const BG = { primary: theme.colors.primary, outline: '#fff', danger: '#fff', whatsapp: '#25D366', ghost: 'transparent' };
-const FG = { primary: '#fff', outline: '#111827', danger: theme.colors.lost, whatsapp: '#fff', ghost: '#6B7280' };
+const FG = { primary: '#fff', outline: theme.palette.ink, danger: theme.colors.lost, whatsapp: '#fff', ghost: theme.palette.inkSoft };
 
+/** Botón de P1 con la piel del rediseño (mismas medidas que ui/Button) + variante WhatsApp. */
 export function Button({ label, onPress, variant = 'primary', icon, busy, disabled }: Props) {
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ disabled: !!(busy || disabled), busy: !!busy }}
       onPress={onPress}
       disabled={busy || disabled}
       style={({ pressed }) => [
         s.btn,
         { backgroundColor: BG[variant] },
-        (variant === 'outline' || variant === 'danger') && { borderWidth: 1, borderColor: variant === 'danger' ? '#FCA5A5' : '#E5E7EB' },
-        (pressed || disabled) && { opacity: 0.75 },
+        (variant === 'outline' || variant === 'danger') && { borderWidth: 1.5, borderColor: variant === 'danger' ? theme.palette.lostSoft : theme.palette.line },
+        pressed && { transform: [{ scale: 0.98 }], opacity: 0.9 },
+        disabled && { opacity: 0.5 },
       ]}
     >
       {busy ? (
@@ -40,6 +43,6 @@ export function Button({ label, onPress, variant = 'primary', icon, busy, disabl
 }
 
 const s = StyleSheet.create({
-  btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 14, paddingHorizontal: 18, borderRadius: 14, minHeight: 50 },
-  text: { fontSize: 15, fontWeight: '700' },
+  btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 20, borderRadius: theme.radius.lg, minHeight: 52 },
+  text: { fontSize: theme.font.md, fontWeight: '700' },
 });

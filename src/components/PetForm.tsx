@@ -121,7 +121,7 @@ export function PetForm({ initial, onSubmit, aiResult, onFirstPhotos, submitLabe
         render={({ field }) => (
           <TextInput
             style={[s.input, props.multiline && { minHeight: 96, textAlignVertical: 'top' }, !!errors[name] && s.inputError]}
-            placeholderTextColor="#9CA3AF"
+            placeholderTextColor={theme.palette.muted}
             value={(field.value as string | undefined) ?? ''}
             onChangeText={(t) => { edited(name); field.onChange(t === '' ? undefined : t); }}
             onBlur={field.onBlur}
@@ -205,21 +205,21 @@ const s = StyleSheet.create({
   wrap: { padding: 16, gap: 16, paddingBottom: 48, width: '100%', maxWidth: 640, alignSelf: 'center' },
   field: { gap: 8 },
   labelRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  label: { fontSize: 14, fontWeight: '700', color: '#111827' },
+  label: { fontSize: 14, fontWeight: '700', color: theme.palette.ink },
   ai: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: '#FFF1E8', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999 },
   aiText: { fontSize: 11, fontWeight: '700', color: theme.colors.primary },
-  input: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#E5E7EB', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, color: '#111827' },
+  input: { backgroundColor: '#fff', borderWidth: 1, borderColor: theme.palette.line, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, color: theme.palette.ink },
   inputError: { borderColor: theme.colors.lost },
   error: { fontSize: 13, color: theme.colors.lost },
   segRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
-  seg: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 999, borderWidth: 1, borderColor: '#E5E7EB', backgroundColor: '#fff' },
+  seg: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 999, borderWidth: 1, borderColor: theme.palette.line, backgroundColor: '#fff' },
   segOn: { backgroundColor: theme.colors.primary, borderColor: theme.colors.primary },
-  segText: { fontSize: 14, fontWeight: '600', color: '#374151' },
+  segText: { fontSize: 14, fontWeight: '600', color: theme.palette.ink },
   segTextOn: { color: '#fff' },
-  group: { fontSize: 17, fontWeight: '800', color: '#111827', marginTop: 6 },
+  group: { fontSize: 17, fontWeight: '800', color: theme.palette.ink, marginTop: 6 },
   coords: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  coordsText: { fontSize: 14, color: '#374151', fontWeight: '600' },
+  coordsText: { fontSize: 14, color: theme.palette.ink, fontWeight: '600' },
   clear: { fontSize: 13, color: theme.colors.lost, fontWeight: '600', marginLeft: 8 },
-  hint: { fontSize: 13, color: '#6B7280' },
+  hint: { fontSize: 13, color: theme.palette.inkSoft },
   formError: { color: theme.colors.lost, fontSize: 14, textAlign: 'center' },
 });

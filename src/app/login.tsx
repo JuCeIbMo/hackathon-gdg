@@ -79,6 +79,7 @@ export default function Login() {
                 <Text style={s.label}>Nombre</Text>
                 <TextInput
                   style={field('name')}
+                  accessibilityLabel="Nombre"
                   placeholder="Cómo te llamas"
                   placeholderTextColor={theme.palette.muted}
                   value={name}
@@ -92,6 +93,8 @@ export default function Login() {
               <Text style={s.label}>Correo electrónico</Text>
               <TextInput
                 style={field('email')}
+                accessibilityLabel="Correo electrónico"
+                autoComplete="email"
                 placeholder="tucorreo@ejemplo.com"
                 placeholderTextColor={theme.palette.muted}
                 autoCapitalize="none"
@@ -106,6 +109,8 @@ export default function Login() {
               <Text style={s.label}>Contraseña</Text>
               <TextInput
                 style={field('password')}
+                accessibilityLabel="Contraseña"
+                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
                 placeholder="Mínimo 6 caracteres"
                 placeholderTextColor={theme.palette.muted}
                 secureTextEntry

@@ -23,9 +23,10 @@ import { theme } from '@/theme';
 function headline(pets: PetCardType[], dist: (p: PetCardType) => number | undefined) {
   const lost = pets.filter((p) => p.status === 'lost');
   const top = lost[0];
-  if (!top) return { title: 'Ninguna mascota de Tarija sin volver a casa', sub: 'Publica o ayuda a encontrar.' };
+  if (!top) return { id: null, title: 'Ninguna mascota de Tarija sin volver a casa', sub: 'Publica o ayuda a encontrar.' };
   const d = dist(top);
   return {
+    id: top.id,
     title: `${top.name} ${timeAgo(top.created_at).replace('hace ', 'lleva ')} lejos de casa.`.replace('lleva un momento', 'se acaba de perder'),
     sub: `¿La viste?${d !== undefined ? ` Está a ${formatDistance(d)} de ti ·` : ''} ${lost.length} ${lost.length === 1 ? 'mascota perdida' : 'mascotas perdidas'}`,
   };
@@ -103,16 +104,20 @@ export default function Home() {
                   {session ? <NotificationBell /> : null}
                 </View>
               </View>
-              <Pressable accessibilityRole="link" onPress={() => router.push('/map' as any)} style={s.hero}>
-                <View style={{ flex: 1 }}>
+              <View style={s.hero}>
+                <Pressable
+                  accessibilityRole="link"
+                  style={{ flex: 1 }}
+                  onPress={() => router.push((hero.id ? `/pet/${hero.id}` : '/map') as any)}
+                >
                   <Text style={s.heroTitle}>{hero.title}</Text>
                   <Text style={s.heroSub}>{hero.sub}</Text>
-                </View>
-                <View style={s.heroGo}>
+                </Pressable>
+                <Pressable accessibilityRole="link" style={s.heroGo} onPress={() => router.push('/map' as any)}>
                   <Ionicons name="map" size={18} color="#fff" />
                   <Text style={s.heroGoText}>Ver mapa</Text>
-                </View>
-              </Pressable>
+                </Pressable>
+              </View>
               <View style={{ paddingHorizontal: 16 }}>{search_}</View>
               <StatusChips value={status} onChange={setStatus} />
             </View>

@@ -16,9 +16,9 @@ export default function TabsLayout() {
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: theme.colors.primary,
-        tabBarInactiveTintColor: '#9CA3AF',
+        tabBarInactiveTintColor: theme.palette.muted,
         tabBarLabelStyle: { fontSize: 12, fontWeight: '600' },
-        tabBarStyle: { borderTopColor: '#F0F0F0', height: 62, paddingBottom: 6, paddingTop: 6 },
+        tabBarStyle: { borderTopColor: theme.palette.line, height: 62, paddingBottom: 6, paddingTop: 6 },
       }}
     >
       <Tabs.Screen name="index" options={{ title: 'Inicio', tabBarIcon: icon('home-outline', 'home') }} />

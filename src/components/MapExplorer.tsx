@@ -2,29 +2,73 @@ import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { listPetCards } from '@/api/pets';
+import { getPetCard, listPetCards } from '@/api/pets';
+import { listRecentSightings } from '@/api/sightings';
+import { supabase } from '@/api/supabase';
 import { PetPoster } from '@/components/PetPoster';
-import PetMap from '@/components/map/PetMap';
+import { PetMap } from '@/components/PetMap';
 import { StatusChips } from '@/components/StatusChips';
 import { Badge } from '@/components/ui/Badge';
 import { requireAuth, useAuth } from '@/auth/AuthProvider';
 import { TARIJA_CENTER } from '@/lib/constants';
 import { distanceKm, formatDistance } from '@/lib/geo';
 import { SPECIES_LABEL, STATUS_COLOR, STATUS_LABEL } from '@/lib/labels';
-import { getOriginOrTarija } from '@/lib/location';
+import { getCurrentLatLng, getOriginOrTarija } from '@/lib/location';
+import { petsToPins, type Pin } from '@/lib/mapPins';
 import { timeAgo } from '@/lib/time';
 import type { FeedFilter } from '@/lib/feed';
-import type { PetCard as PetCardType } from '@/types';
+import type { LatLng, PetCard as PetCardType } from '@/types';
 import { theme } from '@/theme';
 
 const LEGEND = [
   { label: 'Perdida', color: theme.colors.lost },
   { label: 'Encontrada', color: theme.colors.found },
   { label: 'Adopción', color: theme.colors.adoption },
+  { label: 'Avistamiento', color: theme.colors.sighting },
 ];
+
+const KEY = ['map-pets'];
+const ALL: FeedFilter = { status: 'all', search: '', sort: 'recent' };
+const NEW_MS = 3000;
+
+/** Realtime: publicaciones y avistamientos nuevos aparecen sin recargar (con pulso). */
+function useLiveMap(onNew: (id: string) => void) {
+  const qc = useQueryClient();
+  useEffect(() => {
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    try {
+      channel = supabase
+        .channel(`map-live-${Math.random().toString(36).slice(2)}`)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'pets' }, async (payload) => {
+          if (payload.eventType !== 'INSERT' && payload.eventType !== 'UPDATE') return;
+          const id = (payload.new as { id?: string }).id;
+          if (!id) return;
+          try {
+            const card = await getPetCard(id);
+            qc.setQueryData<PetCardType[]>(KEY, (old = []) => {
+              const rest = old.filter((p) => p.id !== id);
+              return card ? [card, ...rest] : rest;
+            });
+            if (payload.eventType === 'INSERT' && card) onNew(id);
+          } catch {
+            /* el siguiente refetch lo corrige */
+          }
+        })
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'sightings' }, () => {
+          qc.invalidateQueries({ queryKey: ['map-sightings'] });
+        })
+        .subscribe();
+    } catch {
+      /* sin realtime el mapa sigue funcionando */
+    }
+    return () => {
+      if (channel) supabase.removeChannel(channel);
+    };
+  }, [qc, onNew]);
+}
 
 export default function MapExplorer() {
   const router = useRouter();
@@ -34,14 +78,26 @@ export default function MapExplorer() {
   const [text, setText] = useState('');
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [center, setCenter] = useState<LatLng | undefined>();
+  const [locating, setLocating] = useState(false);
+  const [newIds, setNewIds] = useState<string[]>([]);
 
   useEffect(() => {
-    const t = setTimeout(() => setSearch(text), 300);
+    const t = setTimeout(() => setSearch(text.trim().toLowerCase()), 300);
     return () => clearTimeout(t);
   }, [text]);
 
-  const filter: FeedFilter = { status, search, sort: 'recent' };
-  const pets = useQuery({ queryKey: ['pets', filter], queryFn: () => listPetCards(filter) });
+  const onNew = useMemo(
+    () => (id: string) => {
+      setNewIds((n) => [...n, id]);
+      setTimeout(() => setNewIds((n) => n.filter((x) => x !== id)), NEW_MS);
+    },
+    [],
+  );
+  useLiveMap(onNew);
+
+  const pets = useQuery({ queryKey: KEY, queryFn: () => listPetCards(ALL) });
+  const sightings = useQuery({ queryKey: ['map-sightings'], queryFn: () => listRecentSightings() });
   const originQ = useQuery({ queryKey: ['origin'], queryFn: getOriginOrTarija, staleTime: 60_000 });
   // Si el visitante está lejos de Tarija (p. ej. en una demo), medimos desde el centro de la ciudad.
   const origin = useMemo(() => {
@@ -52,11 +108,32 @@ export default function MapExplorer() {
     p.lat !== null && p.lng !== null ? distanceKm(origin, { lat: p.lat, lng: p.lng }) : undefined;
 
   const list = useMemo(() => {
-    const data = pets.data ?? [];
-    return [...data].sort((a, b) => (dist(a) ?? Infinity) - (dist(b) ?? Infinity));
+    const data = (pets.data ?? []).filter(
+      (p) =>
+        (status === 'all' || p.status === status) &&
+        (!search || p.name.toLowerCase().includes(search) || (p.location_text ?? '').toLowerCase().includes(search)),
+    );
+    return data.sort((a, b) => (dist(a) ?? Infinity) - (dist(b) ?? Infinity));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pets.data, origin]);
+  }, [pets.data, origin, status, search]);
+
+  const pins = useMemo(
+    () =>
+      petsToPins(list, status === 'all' || status === 'lost' ? sightings.data ?? [] : []).map((p) =>
+        newIds.includes(p.id) ? { ...p, isNew: true } : p,
+      ),
+    [list, sightings.data, status, newIds],
+  );
+
+  const nearMe = async () => {
+    setLocating(true);
+    const here = await getCurrentLatLng();
+    setLocating(false);
+    if (here) setCenter({ ...here });
+  };
+
   const selected = list.find((p) => p.id === selectedId) ?? null;
+  const onPin = (pin: Pin) => setSelectedId(pin.petId);
   const openPet = (id: string) => router.push(`/pet/${id}` as any);
   const publish = () => requireAuth(router, session, '/create-pet') && router.push('/create-pet' as any);
 
@@ -89,20 +166,37 @@ export default function MapExplorer() {
   // ---------- Vista mapa ----------
   return (
     <View style={s.root}>
-      <PetMap pets={list} selectedId={selectedId} onSelect={setSelectedId} />
+      <PetMap pins={pins} center={center} selectedId={selectedId} onPinPress={onPin} />
 
       <View style={[s.floatTop, { paddingTop: insets.top + 10 }]} pointerEvents="box-none">
-        {search_}
-        <View style={s.legend}>
+        <View style={s.searchRow}>
+          <View style={{ flex: 1 }}>{search_}</View>
+          {aiButton}
+        </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.legend} style={s.legendScroll}>
           {LEGEND.map((l) => (
             <View key={l.label} style={s.legendItem}>
               <View style={[s.legendDot, { backgroundColor: l.color }]} />
               <Text style={s.legendText}>{l.label}</Text>
             </View>
           ))}
-          {aiButton}
-        </View>
+        </ScrollView>
       </View>
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Centrar el mapa en mi ubicación"
+        style={[s.near, { bottom: selected ? 330 : 310 }]}
+        onPress={nearMe}
+        disabled={locating}
+      >
+        {locating ? (
+          <ActivityIndicator size="small" color={theme.colors.primary} />
+        ) : (
+          <Ionicons name="locate" size={18} color={theme.colors.primary} />
+        )}
+        <Text style={s.nearText}>Cerca de mí</Text>
+      </Pressable>
 
       <Pressable accessibilityRole="button" accessibilityLabel="Publicar mascota" style={[s.fab, { bottom: selected ? 330 : 310 }]} onPress={publish}>
         <Ionicons name="add" size={26} color="#fff" />
@@ -171,11 +265,18 @@ const s = StyleSheet.create({
   },
   searchInput: { flex: 1, paddingVertical: 12, fontSize: 15, color: theme.palette.ink, outlineStyle: 'none' } as any,
   toggle: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.palette.primarySoft },
-  legend: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
-  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#fff', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 99, ...theme.shadow.soft },
-  legendDot: { width: 10, height: 10, borderRadius: 5 },
+  legendScroll: { flexGrow: 0, marginHorizontal: -12 },
+  legend: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingBottom: 6 },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#fff', paddingHorizontal: 8, paddingVertical: 6, borderRadius: 99, ...theme.shadow.soft },
+  legendDot: { width: 8, height: 8, borderRadius: 4 },
   legendText: { fontSize: theme.font.xs, fontWeight: '700', color: theme.palette.ink },
-  aiBtn: { marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: theme.palette.ink, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 99 },
+  searchRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  near: {
+    zIndex: 10, position: 'absolute', left: 14, flexDirection: 'row', alignItems: 'center', gap: 6,
+    backgroundColor: '#fff', paddingHorizontal: 14, paddingVertical: 12, borderRadius: 999, ...theme.shadow.card,
+  },
+  nearText: { fontWeight: '700', color: theme.palette.ink, fontSize: theme.font.sm },
+  aiBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: theme.palette.ink, paddingHorizontal: 14, paddingVertical: 13, borderRadius: 99 },
   aiText: { color: '#fff', fontWeight: '700', fontSize: theme.font.xs },
   sheet: {
     zIndex: 10, position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: '#fff', padding: 14, paddingBottom: 18,

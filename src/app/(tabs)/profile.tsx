@@ -16,10 +16,10 @@ import { theme } from '@/theme';
 import type { VerificationStatus } from '@/types';
 
 const VERIFICATION: Record<VerificationStatus, { label: string; color: string; bg: string }> = {
-  verified: { label: 'Cuenta verificada', color: theme.colors.found, bg: '#DCFCE7' },
+  verified: { label: 'Cuenta verificada', color: theme.colors.found, bg: theme.palette.foundSoft },
   pending: { label: 'Verificación en revisión', color: '#A16207', bg: '#FEF9C3' },
-  rejected: { label: 'Verificación rechazada', color: theme.colors.lost, bg: '#FEE2E2' },
-  none: { label: 'Sin verificar', color: '#6B7280', bg: '#F3F4F6' },
+  rejected: { label: 'Verificación rechazada', color: theme.colors.lost, bg: theme.palette.lostSoft },
+  none: { label: 'Sin verificar', color: theme.palette.inkSoft, bg: theme.palette.line },
 };
 
 export default function ProfileTab() {
@@ -166,15 +166,15 @@ const s = StyleSheet.create({
   head: { alignItems: 'center', gap: 8 },
   avatar: { width: 88, height: 88, borderRadius: 44, backgroundColor: theme.colors.primary, alignItems: 'center', justifyContent: 'center' },
   initial: { color: '#fff', fontSize: 36, fontWeight: '800' },
-  name: { fontSize: 22, fontWeight: '800', color: '#111827' },
+  name: { fontFamily: theme.fontFamily.display, fontSize: 22, fontWeight: '700', color: theme.palette.ink, letterSpacing: -0.4 },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
   pillText: { fontSize: 13, fontWeight: '700' },
-  card: { backgroundColor: '#fff', borderRadius: 14, borderWidth: 1, borderColor: '#F0F0F0', paddingHorizontal: 14 },
+  card: { backgroundColor: '#fff', borderRadius: 14, borderWidth: 1, borderColor: theme.palette.line, paddingHorizontal: 14 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 },
-  divider: { borderBottomWidth: 1, borderBottomColor: '#F3F4F6' },
-  rowText: { fontSize: 15, color: '#111827', flexShrink: 1 },
-  alertTitle: { fontSize: 15, fontWeight: '700', color: '#111827' },
-  alertHint: { fontSize: 13, color: '#6B7280' },
+  divider: { borderBottomWidth: 1, borderBottomColor: theme.palette.line },
+  rowText: { fontSize: 15, color: theme.palette.ink, flexShrink: 1 },
+  alertTitle: { fontFamily: theme.fontFamily.display, fontSize: 15, fontWeight: '700', color: theme.palette.ink, letterSpacing: -0.4 },
+  alertHint: { fontSize: 13, color: theme.palette.inkSoft },
   banner: { gap: 12, padding: 14, borderRadius: 14, backgroundColor: '#FFF1E8', borderWidth: 1, borderColor: '#FFD8BF' },
   error: { color: theme.colors.lost, textAlign: 'center', fontSize: 14 },
 });
