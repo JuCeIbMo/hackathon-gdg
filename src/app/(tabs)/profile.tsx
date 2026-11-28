@@ -10,6 +10,8 @@ import { updateMyProfile } from '@/api/profile';
 import { AlertSettings } from '@/components/AlertSettings';
 import { getCurrentLatLng } from '@/lib/location';
 import { Button } from '@/components/Button';
+import { EditProfileForm } from '@/components/EditProfileForm';
+import { ModalSheet } from '@/components/ModalSheet';
 import { VerificationAction } from '@/components/VerificationAction';
 import { Screen } from '@/components/Screen';
 import { SignInPrompt } from '@/components/SignInPrompt';
@@ -27,6 +29,7 @@ export default function ProfileTab() {
   const router = useRouter();
   const { session, profile, loading, signOut, refreshProfile } = useAuth();
   const [onboarding, setOnboarding] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [push, setPush] = useState<PushResult | 'idle'>(() => {
     const p = pushPermission();
@@ -154,11 +157,17 @@ export default function ProfileTab() {
         {profile && <AlertSettings key={`${profile.id}-${profile.home_lat}`} profile={profile} onSaved={refreshProfile} />}
         <View style={{ gap: 10 }}>
           <Button icon="add-circle-outline" label="Crear publicación" onPress={() => router.push('/create-pet' as any)} />
+          <Button variant="outline" icon="create-outline" label="Editar datos" onPress={() => setEditing(true)} />
           <Button variant="outline" icon="albums-outline" label="Mis publicaciones" onPress={() => router.push('/my-pets' as any)} />
           <Button variant="danger" icon="log-out-outline" label="Cerrar sesión" onPress={logout} />
           {error && <Text style={s.error}>{error}</Text>}
         </View>
       </ScrollView>
+      <ModalSheet visible={editing} onClose={() => setEditing(false)}>
+        {profile && (
+          <EditProfileForm profile={profile} onCancel={() => setEditing(false)} onSaved={async () => { await refreshProfile(); setEditing(false); }} />
+        )}
+      </ModalSheet>
     </Screen>
   );
 }
