@@ -76,3 +76,18 @@ export type AppNotification = {
   read_at: string | null;
   created_at: string;
 };
+
+export type Sighting = {
+  id: string;
+  pet_id: string;
+  reporter_id: string | null;
+  reporter_name: string | null;
+  reporter_phone: string | null;
+  photo_url: string | null;
+  lat: number;
+  lng: number;
+  note: string | null;
+  seen_at: string;
+  ai_confidence: number | null;
+  created_at: string;
+};

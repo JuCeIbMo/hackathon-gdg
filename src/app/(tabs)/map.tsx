@@ -4,12 +4,13 @@ import { useRouter } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { listRecentSightings } from '@/api/sightings';
 import { getPetCard, listPetCards } from '@/api/pets';
 import { supabase } from '@/api/supabase';
 import { PetMap } from '@/components/PetMap';
 import { StatusChips } from '@/components/StatusChips';
 import { EmptyState } from '@/components/EmptyState';
-import { petsToPins, PIN_COLOR, type Pin, type SightingPinInput } from '@/lib/mapPins';
+import { petsToPins, PIN_COLOR, type Pin } from '@/lib/mapPins';
 import { STATUS_LABEL } from '@/lib/labels';
 import { getCurrentLatLng } from '@/lib/location';
 import type { FeedFilter } from '@/lib/feed';
@@ -20,8 +21,6 @@ const KEY = ['map-pets'];
 const NEW_MS = 3000;
 const MAPS_KEY = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY;
 const FILTER: FeedFilter = { status: 'all', search: '', sort: 'recent' };
-// TODO(T14): listSightings
-const NO_SIGHTINGS: SightingPinInput[] = [];
 
 export default function MapTab() {
   const router = useRouter();
@@ -33,7 +32,26 @@ export default function MapTab() {
   const [locating, setLocating] = useState(false);
   const [newIds, setNewIds] = useState<string[]>([]);
 
+  const { data: sightings = [] } = useQuery({ queryKey: ['map-sightings'], queryFn: () => listRecentSightings() });
   const { data: pets = [], isLoading } = useQuery({ queryKey: KEY, queryFn: () => listPetCards(FILTER) });
+
+  // Realtime de avistamientos nuevos.
+  useEffect(() => {
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    try {
+      channel = supabase
+        .channel('map-sightings')
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'sightings' }, () => {
+          qc.invalidateQueries({ queryKey: ['map-sightings'] });
+        })
+        .subscribe();
+    } catch {
+      /* sin realtime el mapa sigue funcionando */
+    }
+    return () => {
+      if (channel) supabase.removeChannel(channel);
+    };
+  }, [qc]);
 
   // Realtime: publicaciones nuevas o actualizadas aparecen sin recargar.
   useEffect(() => {
@@ -69,10 +87,10 @@ export default function MapTab() {
   }, [qc]);
 
   const pins = useMemo(() => {
-    const all = petsToPins(pets, NO_SIGHTINGS).map((p) => (newIds.includes(p.id) ? { ...p, isNew: true } : p));
+    const all = petsToPins(pets, sightings).map((p) => (newIds.includes(p.id) ? { ...p, isNew: true } : p));
     if (status === 'all') return all;
     return all.filter((p) => p.kind === status || (status === 'lost' && p.kind === 'sighting'));
-  }, [pets, newIds, status]);
+  }, [pets, sightings, newIds, status]);
 
   const nearMe = useCallback(async () => {
     setLocating(true);
@@ -84,7 +102,7 @@ export default function MapTab() {
   const selectedPet = selected ? pets.find((p) => p.id === selected.petId) : undefined;
 
   if (!MAPS_KEY) {
-    const list = petsToPins(pets, NO_SIGHTINGS);
+    const list = petsToPins(pets, sightings);
     return (
       <View style={[s.root, { paddingTop: insets.top + 12 }]}>
         <Text style={s.title}>Mapa</Text>

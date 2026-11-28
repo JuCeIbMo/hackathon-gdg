@@ -6,4 +6,8 @@ export type PetMapProps = {
   center?: LatLng;
   onPinPress: (p: Pin) => void;
   polyline?: LatLng[];
+  /** Toque en una zona vacía del mapa. */
+  onMapPress?: (p: LatLng) => void;
+  /** Zoom inicial (por defecto 14). */
+  zoom?: number;
 };
