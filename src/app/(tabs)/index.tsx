@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
@@ -101,9 +101,7 @@ export default function Home() {
     <View style={s.header}>
       <View style={s.topRow}>
         <View style={s.brand}>
-          <View style={s.logo}>
-            <Ionicons name="paw" size={20} color="#fff" />
-          </View>
+          <Image source={require('../../../assets/images/logo.png')} style={s.logo} accessibilityLabel="Logo de Roquito" />
           <Text style={s.brandText}>Roquito</Text>
         </View>
         <View style={s.actions}>
@@ -216,7 +214,7 @@ const s = StyleSheet.create({
   header: { gap: 12, paddingBottom: 6 },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  logo: { width: 34, height: 34, borderRadius: 10, backgroundColor: theme.colors.primary, alignItems: 'center', justifyContent: 'center' },
+  logo: { width: 44, height: 44, borderRadius: 22 },
   brandText: { fontSize: 24, fontWeight: '800', color: '#111827' },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   loginBtn: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999, borderWidth: 1, borderColor: theme.colors.primary },

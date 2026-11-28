@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useAuth } from '@/auth/AuthProvider';
 import { authErrorMessage } from '@/auth/authErrorMessage';
@@ -46,7 +46,9 @@ export default function Login() {
 
   return (
     <View style={s.container}>
+      <Image source={require('../../assets/images/logo.png')} style={s.logo} accessibilityLabel="Logo de Roquito" />
       <Text style={s.title}>Roquito</Text>
+      <Text style={s.tagline}>Que ninguna mascota de Tarija se quede sin volver a casa</Text>
       <View style={s.tabs}>
         {(['login', 'signup'] as const).map((m) => (
           <Pressable key={m} onPress={() => setMode(m)} style={[s.tab, mode === m && s.tabActive]}>
@@ -90,6 +92,8 @@ export default function Login() {
 }
 
 const s = StyleSheet.create({
+  logo: { width: 140, height: 140, alignSelf: 'center', marginBottom: 8 },
+  tagline: { textAlign: 'center', color: '#6B7280', marginBottom: 20, fontSize: 14 },
   container: { flex: 1, padding: 24, justifyContent: 'center', gap: 12, maxWidth: 420, width: '100%', alignSelf: 'center' },
   title: { fontSize: 32, fontWeight: '700', color: theme.colors.primary, textAlign: 'center', marginBottom: 8 },
   tabs: { flexDirection: 'row', borderRadius: 8, overflow: 'hidden', borderWidth: 1, borderColor: theme.colors.primary },
