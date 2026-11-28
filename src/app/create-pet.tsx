@@ -6,7 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { requireAuth, useAuth } from '@/auth/AuthProvider';
 import { createPet } from '@/api/pets';
-import { describePet } from '@/api/ai';
+import { describePet, processPet } from '@/api/ai';
 import { AI_MAX_IMAGES } from '@/lib/constants';
 import { photoToAiImage, uploadNewPhotos } from '@/lib/photos';
 import { aiDraft } from '@/state/aiDraft';
@@ -85,6 +85,7 @@ export default function CreatePet() {
             const urls = await uploadNewPhotos(photos, session.user.id);
             const pet = await createPet(values, urls, ai);
             aiDraft.clear();
+            void processPet(pet.id);
             qc.invalidateQueries({ queryKey: ['pets'] });
             qc.invalidateQueries({ queryKey: ['my-pets'] });
             router.replace(`/pet/${pet.id}` as any);

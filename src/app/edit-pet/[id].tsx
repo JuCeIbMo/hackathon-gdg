@@ -6,6 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { requireAuth, useAuth } from '@/auth/AuthProvider';
 import { getPetCard, updatePet } from '@/api/pets';
+import { processPet } from '@/api/ai';
 import { uploadNewPhotos } from '@/lib/photos';
 import { PetForm } from '@/components/PetForm';
 import { EmptyState } from '@/components/EmptyState';
@@ -59,6 +60,7 @@ export default function EditPet() {
           onSubmit={async (values, photos) => {
             const urls = await uploadNewPhotos(photos, session.user.id);
             await updatePet(id, values, urls);
+            void processPet(id);
             qc.invalidateQueries({ queryKey: ['pets'] });
             qc.invalidateQueries({ queryKey: ['my-pets'] });
             qc.invalidateQueries({ queryKey: ['pet', id] });
