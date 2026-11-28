@@ -49,3 +49,7 @@ supabase/.env.local
 supabase/.temp/
 test-results/
 playwright-report/
+
+# Playwright
+test-results/
+playwright-report/
