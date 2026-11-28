@@ -197,7 +197,7 @@ export default function PetDetail() {
             <>
               <Button variant="primary" icon="eye" label="Lo vi aquí" onPress={() => setSheet('sighting')} />
               <Text style={s.section}>Avistamientos</Text>
-              <SightingTrail petId={p.id} sightings={sightings.data ?? []} />
+              <SightingTrail petId={p.id} petName={p.name} isOwner={isOwner} sightings={sightings.data ?? []} />
             </>
           )}
 

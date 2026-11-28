@@ -82,7 +82,6 @@ export type Sighting = {
   pet_id: string;
   reporter_id: string | null;
   reporter_name: string | null;
-  reporter_phone: string | null;
   photo_url: string | null;
   lat: number;
   lng: number;

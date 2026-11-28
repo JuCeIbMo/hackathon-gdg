@@ -1,4 +1,8 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Linking, StyleSheet, Text, View } from 'react-native';
+import { useQuery } from '@tanstack/react-query';
+import { getSightingContact } from '@/api/sightings';
+import { Button } from '@/components/Button';
+import { petContactMessage, whatsappUrl } from '@/lib/contact';
 import { Image } from 'expo-image';
 import { PetMap } from '@/components/PetMap';
 import { buildTrail, confidenceLabel } from '@/lib/trail';
@@ -11,7 +15,14 @@ const MAPS_KEY = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY;
 const BADGE: Record<string, string> = { 'Coincidencia alta': '#16A34A', 'Coincidencia media': '#CA8A04', 'Coincidencia baja': '#6B7280' };
 
 /** Mini-mapa con marcadores numerados + polilínea cronológica, y la línea de tiempo. */
-export function SightingTrail({ petId, sightings }: { petId: string; sightings: Sighting[] }) {
+function ContactButton({ sightingId, petName }: { sightingId: string; petName: string }) {
+  const { data: phone } = useQuery({ queryKey: ['sighting-contact', sightingId], queryFn: () => getSightingContact(sightingId) });
+  const url = phone ? whatsappUrl(phone, petContactMessage(petName)) : null;
+  if (!url) return null;
+  return <Button variant="whatsapp" icon="logo-whatsapp" label="Contactar" onPress={() => Linking.openURL(url)} />;
+}
+
+export function SightingTrail({ petId, petName, isOwner, sightings }: { petId: string; petName: string; isOwner?: boolean; sightings: Sighting[] }) {
   if (sightings.length === 0) {
     return <Text style={s.empty}>Aún nadie lo reportó. Si lo ves, toca &quot;Lo vi aquí&quot;.</Text>;
   }
@@ -44,6 +55,7 @@ export function SightingTrail({ petId, sightings }: { petId: string; sightings: 
               {label ? (
                 <View style={[s.badge, { backgroundColor: BADGE[label] }]}><Text style={s.badgeText}>{label}</Text></View>
               ) : null}
+              {isOwner ? <ContactButton sightingId={it.id} petName={petName} /> : null}
             </View>
             {it.photo_url ? <Image source={{ uri: it.photo_url }} style={s.photo} contentFit="cover" /> : null}
           </View>

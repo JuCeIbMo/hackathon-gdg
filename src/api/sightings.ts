@@ -13,7 +13,7 @@ export type ReportSightingInput = {
   image?: AiImage;
 };
 
-const COLS = 'id, pet_id, reporter_id, reporter_name, reporter_phone, photo_url, lat, lng, note, seen_at, ai_confidence, created_at';
+const COLS = 'id, pet_id, reporter_id, reporter_name, photo_url, lat, lng, note, seen_at, ai_confidence, created_at';
 
 /** Llama a la Edge Function report-sighting (JWT opcional). Devuelve el id del avistamiento. */
 export async function reportSighting(p: ReportSightingInput): Promise<string> {
@@ -40,4 +40,11 @@ export async function listRecentSightings(days = 14): Promise<Sighting[]> {
   const { data, error } = await supabase.from('sightings').select(COLS).gte('seen_at', since).order('seen_at', { ascending: false }).limit(200);
   if (error) throw error;
   return (data ?? []) as Sighting[];
+}
+
+/** Teléfono del reportante; solo lo devuelve al dueño de la mascota (null en otro caso). */
+export async function getSightingContact(sightingId: string): Promise<string | null> {
+  const { data, error } = await supabase.rpc('sighting_contact', { sighting_id: sightingId });
+  if (error) throw error;
+  return (data as string | null) ?? null;
 }
