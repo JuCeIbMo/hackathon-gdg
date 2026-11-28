@@ -25,3 +25,29 @@ where u.email in ('duena@roquito.dev', 'vecino@roquito.dev', 'admin@roquito.dev'
 -- El trigger on_auth_user_created ya creó los perfiles
 update public.profiles set verification_status = 'verified'
 where email in ('duena@roquito.dev', 'vecino@roquito.dev', 'admin@roquito.dev');
+
+-- Publicaciones de ejemplo (fotos de dog.ceo, barrios reales de Tarija)
+insert into public.pets
+  (owner_id, name, species, breed, age, gender, size, status, description, location_text,
+   lat, lng, photos, contact_phone, lost_at, created_at)
+values
+  ('11111111-1111-1111-1111-111111111111', 'Lucy', 'dog', 'Labrador', '3 años', 'female', 'large', 'lost',
+   'Labrador color crema, collar rojo con una medalla. Muy cariñosa, responde a su nombre. Se escapó del patio.',
+   'El Molino, cerca de la plazuela', -21.5290, -64.7350,
+   array['https://images.dog.ceo/breeds/labrador/lucy.jpg'], '70012345', now() - interval '1 day', now() - interval '1 day'),
+  ('22222222-2222-2222-2222-222222222222', 'Toby', 'dog', 'Beagle', '2 años', 'male', 'medium', 'found',
+   'Lo encontramos deambulando, sin collar. Está sano y juguetón. Lo cuidamos mientras aparece su familia.',
+   'San Roque, frente a la iglesia', -21.5405, -64.7270,
+   array['https://images.dog.ceo/breeds/beagle/n02088364_14968.jpg'], '71123456', null, now() - interval '5 hours'),
+  ('11111111-1111-1111-1111-111111111111', 'Nieve', 'dog', 'Husky', '1 año', 'female', 'large', 'adoption',
+   'Cachorra husky muy activa, vacunada y desparasitada. Busca una familia con espacio para correr.',
+   'Mercado Campesino', -21.5330, -64.7390,
+   array['https://images.dog.ceo/breeds/husky/n02110185_58.jpg'], '70012345', null, now() - interval '3 days'),
+  ('22222222-2222-2222-2222-222222222222', 'Mochi', 'dog', 'Pug', '4 años', 'male', 'small', 'lost',
+   'Pug beige con la cara oscura, con arnés azul. Es tímido; si lo ves, háblale despacio.',
+   'Las Panosas, cerca del parque', -21.5470, -64.7180,
+   array['https://images.dog.ceo/breeds/pug/n02110958_12350.jpg'], '71123456', now() - interval '2 days', now() - interval '2 days'),
+  ('11111111-1111-1111-1111-111111111111', 'Manchas', 'cat', null, '6 meses', 'unknown', 'small', 'adoption',
+   'Gatito blanco con manchas negras, ya come solo y usa su arenero. Se entrega con compromiso de cuidado.',
+   'El Molino', -21.5310, -64.7330,
+   '{}', '70012345', null, now() - interval '6 hours');

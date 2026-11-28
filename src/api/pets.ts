@@ -1,0 +1,26 @@
+import { supabase } from './supabase';
+import { feedFilterToParams, type FeedFilter } from '@/lib/feed';
+import { sortByDistance } from '@/lib/geo';
+import { getOriginOrTarija } from '@/lib/location';
+import type { PetCard } from '@/types';
+
+export async function listPetCards(f: FeedFilter): Promise<PetCard[]> {
+  const { statuses, search } = feedFilterToParams(f);
+  let q = supabase.from('pet_cards').select('*').in('status', statuses);
+  if (search) {
+    // Quita caracteres que rompen la sintaxis del filtro .or()
+    const s = search.replace(/[%,()*\\]/g, ' ').trim();
+    if (s) q = q.or(`name.ilike.%${s}%,location_text.ilike.%${s}%`);
+  }
+  const { data, error } = await q.order('created_at', { ascending: false });
+  if (error) throw error;
+  const rows = (data ?? []) as PetCard[];
+  if (f.sort === 'nearby') return sortByDistance(rows, await getOriginOrTarija());
+  return rows;
+}
+
+export async function getPetCard(id: string): Promise<PetCard | null> {
+  const { data, error } = await supabase.from('pet_cards').select('*').eq('id', id).maybeSingle();
+  if (error) throw error;
+  return (data as PetCard | null) ?? null;
+}
