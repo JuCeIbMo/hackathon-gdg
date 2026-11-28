@@ -20,8 +20,7 @@ function mulberry32(seed: number) {
 }
 
 const BREEDS = ['mestizo tipo labrador', 'mestizo de tamaño mediano', 'criollo', 'mestizo tipo pastor', 'mestizo tipo beagle'];
-const COLORS = ['marrón', 'negro', 'blanco', 'dorado', 'gris', 'canela'];
-const SIZES = ['small', 'medium', 'large'] as const;
+const COLORS = ['café', 'negro', 'blanco', 'dorado', 'canela', 'gris'];
 const AGES = ['cachorro (3 meses)', 'joven (1 año)', 'adulto (3 años)', 'adulto (5 años)'];
 const MARKS = ['mancha blanca en el pecho', 'oreja caída', 'cola corta', 'mancha oscura en el hocico'];
 const COLLARS = ['collar rojo', 'collar azul', 'sin collar', 'collar negro'];
@@ -35,15 +34,15 @@ export function createMockClient(): AiClient {
   return {
     async describePet(images: ImagePart[]): Promise<AiDescription> {
       const h = await sha256(images[0]?.base64 ?? '');
-      const species = h[0] % 2 === 0 ? 'dog' : 'cat';
+      const species = 'dog' as const; // la demo es de perros
       const color = COLORS[h[1] % COLORS.length];
-      const color2 = COLORS[(h[1] + 1 + (h[2] % 3)) % COLORS.length];
-      const size = SIZES[h[3] % 3];
+      const color2 = COLORS[(h[1] + 1 + (h[2] % 3)) % COLORS.length]; // siempre distinto de color
+      const size = 'medium' as const;
       const mark = MARKS[h[4] % MARKS.length];
       const collar = COLLARS[h[5] % COLLARS.length];
-      const breed = species === 'dog' ? BREEDS[h[6] % BREEDS.length] : 'doméstico de pelo corto';
+      const breed = BREEDS[h[6] % BREEDS.length];
       const age = AGES[h[7] % AGES.length];
-      const noun = species === 'dog' ? 'perro' : 'gato';
+      const noun = 'perro';
       return {
         species,
         breed_guess: breed,
@@ -53,7 +52,7 @@ export function createMockClient(): AiClient {
         estimated_age: age,
         distinctive_marks: [mark],
         collar,
-        suggested_description: `${noun[0].toUpperCase()}${noun.slice(1)} ${breed} de pelaje ${color} y ${color2}, ${mark}, ${collar}. Tamaño ${size === 'small' ? 'pequeño' : size === 'medium' ? 'mediano' : 'grande'}, aspecto ${age}.`,
+        suggested_description: `${noun[0].toUpperCase()}${noun.slice(1)} ${breed} de pelaje ${color} y ${color2}, ${mark}, ${collar}. Tamaño mediano, aspecto ${age}.`,
       };
     },
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, View, Pressable, type TextInputProps } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, TextInput, View, Pressable, type TextInputProps } from 'react-native';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Ionicons } from '@expo/vector-icons';
@@ -10,6 +10,7 @@ import type { AiDescription } from '@/types';
 import { useAuth } from '@/auth/AuthProvider';
 import { PhotoPicker } from './PhotoPicker';
 import { Button } from './Button';
+import { HomePicker } from './HomePicker';
 import { theme } from '@/theme';
 
 type Props = {
@@ -54,6 +55,7 @@ export function PetForm({ initial, onSubmit, aiResult, onFirstPhotos, submitLabe
   const [formError, setFormError] = useState<string | null>(null);
   const [gpsMsg, setGpsMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [picking, setPicking] = useState(false);
 
   const { control, handleSubmit, setValue, getValues, watch, formState: { errors } } = useForm<PetFormValues>({
     resolver: zodResolver(petFormSchema),
@@ -92,8 +94,8 @@ export function PetForm({ initial, onSubmit, aiResult, onFirstPhotos, submitLabe
     setGpsMsg('Obteniendo ubicación…');
     const pos = await getCurrentLatLng();
     if (!pos) return setGpsMsg('No pudimos obtener tu ubicación. Revisa los permisos del navegador.');
-    setValue('lat', pos.lat);
-    setValue('lng', pos.lng);
+    setValue('lat', pos.lat, { shouldValidate: true });
+    setValue('lng', pos.lng, { shouldValidate: true });
     setGpsMsg(null);
   }
 
@@ -159,13 +161,24 @@ export function PetForm({ initial, onSubmit, aiResult, onFirstPhotos, submitLabe
       {text('description', 'Descripción', { required: true, multiline: true, placeholder: 'Color, señas particulares, collar, carácter, cómo se perdió o dónde lo encontraste…' })}
       {text('location_text', 'Zona o barrio', { required: true, placeholder: 'Ej. El Molino, cerca de la plazuela' })}
 
-      <Field label="Ubicación en el mapa">
+      <Field label="Ubicación en el mapa" required error={errors.lat?.message ?? errors.lng?.message}>
         <Button variant="outline" icon="locate-outline" label="Obtener coordenadas GPS actuales" onPress={gps} />
+        {Platform.OS === 'web' && (
+          <>
+            <Button variant="outline" icon="map-outline" label={picking ? 'Cerrar mapa' : 'Elegir en el mapa'} onPress={() => setPicking((v) => !v)} />
+            {picking && (
+              <HomePicker
+                initial={lat !== undefined && lng !== undefined ? { lat, lng } : null}
+                onPick={(p) => { setValue('lat', p.lat, { shouldValidate: true }); setValue('lng', p.lng, { shouldValidate: true }); setPicking(false); setGpsMsg(null); }}
+              />
+            )}
+          </>
+        )}
         {lat !== undefined && lng !== undefined && (
           <View style={s.coords}>
             <Ionicons name="checkmark-circle" size={16} color={theme.colors.found} />
             <Text style={s.coordsText}>{lat.toFixed(5)}, {lng.toFixed(5)}</Text>
-            <Pressable onPress={() => { setValue('lat', undefined); setValue('lng', undefined); }}>
+            <Pressable onPress={() => { setValue('lat', undefined as never); setValue('lng', undefined as never); }}>
               <Text style={s.clear}>Quitar</Text>
             </Pressable>
           </View>
@@ -181,7 +194,7 @@ export function PetForm({ initial, onSubmit, aiResult, onFirstPhotos, submitLabe
       {text('facebook', 'Facebook', { autoCapitalize: 'none' })}
 
       {formError && <Text style={s.formError}>{formError}</Text>}
-      <Button label={submitLabel} icon="paw" busy={busy} onPress={submit} />
+      <Button label={submitLabel} icon="paw" busy={busy} disabled={lat === undefined || lng === undefined} onPress={submit} />
     </ScrollView>
   );
 }

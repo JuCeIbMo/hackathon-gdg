@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { normalizeBoPhone } from './contact';
 
+export const COORDS_MSG = 'Marca la ubicación: usa el GPS o elige en el mapa';
 const optionalText = z.string().trim().optional();
 
 export const petFormSchema = z.object({
@@ -16,8 +17,8 @@ export const petFormSchema = z.object({
   age: optionalText,
   gender: z.enum(['male', 'female', 'unknown']).optional(),
   size: z.enum(['small', 'medium', 'large']).optional(),
-  lat: z.number().optional(),
-  lng: z.number().optional(),
+  lat: z.number({ error: COORDS_MSG }),
+  lng: z.number({ error: COORDS_MSG }),
   contact_phone2: optionalText,
   contact_email: z.string().trim().email('Correo no válido').optional(),
   instagram: optionalText,

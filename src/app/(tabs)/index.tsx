@@ -16,11 +16,54 @@ import { requireAuth, useAuth } from '@/auth/AuthProvider';
 import { TARIJA_CENTER } from '@/lib/constants';
 import { distanceKm } from '@/lib/geo';
 import { getOriginOrTarija } from '@/lib/location';
-import type { FeedFilter } from '@/lib/feed';
+import { applyFeedFilters, countActiveFilters, NO_EXTRA_FILTERS, type FeedExtraFilters, type FeedFilter } from '@/lib/feed';
+import { ModalSheet } from '@/components/ModalSheet';
 import type { PetCard as PetCardType } from '@/types';
 import { theme } from '@/theme';
 
 const ALL: FeedFilter = { status: 'all', search: '', sort: 'recent' };
+
+function Group<T extends string | number | null>({ title, options, value, onChange }: {
+  title: string; options: { v: T; l: string }[]; value: T; onChange: (v: T) => void;
+}) {
+  return (
+    <View style={{ gap: 8 }}>
+      <Text style={s.groupTitle}>{title}</Text>
+      <View style={s.chipRow}>
+        {options.map((o) => (
+          <Pressable key={String(o.v)} accessibilityRole="button" accessibilityState={{ selected: o.v === value }} onPress={() => onChange(o.v)} style={[s.chip, o.v === value && s.chipOn]}>
+            <Text style={[s.chipText, o.v === value && s.chipTextOn]}>{o.l}</Text>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+function FiltersPanel({ value, onChange, onClose }: { value: FeedExtraFilters; onChange: (f: FeedExtraFilters) => void; onClose: () => void }) {
+  const set = <K extends keyof FeedExtraFilters>(k: K, v: FeedExtraFilters[K]) => onChange({ ...value, [k]: v });
+  return (
+    <View style={{ gap: 18 }}>
+      <View style={s.panelHead}>
+        <Text style={s.panelTitle}>Filtros</Text>
+        <Pressable accessibilityRole="button" onPress={() => onChange(NO_EXTRA_FILTERS)} hitSlop={8}>
+          <Text style={s.clear}>Limpiar</Text>
+        </Pressable>
+      </View>
+      <Group title="Especie" value={value.species} onChange={(v) => set('species', v)}
+        options={[{ v: 'all', l: 'Todas' }, { v: 'dog', l: 'Perro' }, { v: 'cat', l: 'Gato' }, { v: 'other', l: 'Otro' }]} />
+      <Group title="Tamaño" value={value.size} onChange={(v) => set('size', v)}
+        options={[{ v: 'all', l: 'Todos' }, { v: 'small', l: 'Pequeño' }, { v: 'medium', l: 'Mediano' }, { v: 'large', l: 'Grande' }]} />
+      <Group title="Distancia" value={value.maxKm} onChange={(v) => set('maxKm', v)}
+        options={[{ v: null, l: 'Cualquiera' }, { v: 1, l: '≤ 1 km' }, { v: 3, l: '≤ 3 km' }, { v: 5, l: '≤ 5 km' }]} />
+      <Group title="Publicado" value={value.since} onChange={(v) => set('since', v)}
+        options={[{ v: 'any', l: 'Cualquier fecha' }, { v: '24h', l: 'Últimas 24 h' }, { v: '7d', l: 'Últimos 7 días' }]} />
+      <Pressable accessibilityRole="button" style={s.apply} onPress={onClose}>
+        <Text style={s.applyText}>Ver resultados</Text>
+      </Pressable>
+    </View>
+  );
+}
 
 export default function Home() {
   const router = useRouter();
@@ -29,6 +72,9 @@ export default function Home() {
   const [status, setStatus] = useState<FeedFilter['status']>('all');
   const [text, setText] = useState('');
   const [search, setSearch] = useState('');
+  const [extra, setExtra] = useState<FeedExtraFilters>(NO_EXTRA_FILTERS);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const activeCount = countActiveFilters(extra);
 
   useEffect(() => {
     const t = setTimeout(() => setSearch(text), 300);
@@ -57,16 +103,16 @@ export default function Home() {
 
   // La búsqueda destacada: la perdida más cercana (solo en «Todas» o «Perdidas», sin texto buscado).
   const featured = useMemo(() => {
-    if (search || (status !== 'all' && status !== 'lost')) return null;
+    if (search || activeCount > 0 || (status !== 'all' && status !== 'lost')) return null;
     const lost = (all.data ?? []).filter((p) => p.status === 'lost').sort(near);
     return lost[0] ?? null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [all.data, origin, status, search]);
+  }, [all.data, origin, status, search, activeCount]);
 
   const list = useMemo(
-    () => [...(pets.data ?? [])].filter((p) => p.id !== featured?.id).sort(near),
+    () => applyFeedFilters(pets.data ?? [], extra, origin).filter((p) => p.id !== featured?.id).sort(near),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [pets.data, origin, featured],
+    [pets.data, origin, featured, extra],
   );
   const publish = () => requireAuth(router, session, '/create-pet') && router.push('/create-pet' as any);
 
@@ -100,7 +146,20 @@ export default function Home() {
         />
       )}
       <View style={s.listHead}>
-        <Text style={s.listTitle}>{featured ? 'Más cerca de ti' : 'Cerca de ti'}</Text>
+        <View style={s.listTitleRow}>
+          <Text style={s.listTitle}>{featured ? 'Más cerca de ti' : 'Cerca de ti'}</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={activeCount ? `Filtros, ${activeCount} activos` : 'Filtros'}
+            onPress={() => setFiltersOpen(true)}
+            style={[s.filterBtn, activeCount > 0 && s.filterBtnOn]}
+          >
+            <Ionicons name="options-outline" size={18} color={activeCount ? '#fff' : theme.palette.ink} />
+            <Text style={[s.filterText, activeCount > 0 && { color: '#fff' }]}>
+              {activeCount ? `Filtros · ${activeCount}` : 'Filtros'}
+            </Text>
+          </Pressable>
+        </View>
         <View style={s.search}>
           <Ionicons name="search" size={18} color={theme.palette.muted} />
           <TextInput
@@ -157,6 +216,9 @@ export default function Home() {
         <Ionicons name="add" size={26} color="#fff" />
         <Text style={s.fabText}>Publicar</Text>
       </Pressable>
+      <ModalSheet visible={filtersOpen} onClose={() => setFiltersOpen(false)}>
+        <FiltersPanel value={extra} onChange={setExtra} onClose={() => setFiltersOpen(false)} />
+      </ModalSheet>
     </View>
   );
 }
@@ -173,6 +235,21 @@ const s = StyleSheet.create({
   loginText: { color: theme.palette.ink, fontWeight: '800', fontSize: theme.font.sm },
   filters: { paddingBottom: 22 },
   listHead: { paddingHorizontal: 16, paddingTop: 28, paddingBottom: 10, gap: 10, borderBottomWidth: 2, borderBottomColor: theme.palette.ink },
+  listTitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  filterBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: 12, borderRadius: theme.radius.lg, borderWidth: 2, borderColor: theme.palette.ink },
+  filterBtnOn: { backgroundColor: theme.palette.ink },
+  filterText: { fontSize: theme.font.sm, fontWeight: '800', color: theme.palette.ink },
+  panelHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  panelTitle: { fontFamily: theme.fontFamily.display, fontSize: theme.font.xl, fontWeight: '800', color: theme.palette.ink, letterSpacing: -0.6 },
+  clear: { color: theme.colors.primary, fontWeight: '800', fontSize: theme.font.sm },
+  groupTitle: { fontSize: theme.font.sm, fontWeight: '800', color: theme.palette.ink, textTransform: 'uppercase', letterSpacing: 0.5 },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: { paddingHorizontal: 14, minHeight: 42, justifyContent: 'center', borderRadius: theme.radius.lg, borderWidth: 2, borderColor: theme.palette.line, backgroundColor: '#fff' },
+  chipOn: { backgroundColor: theme.palette.ink, borderColor: theme.palette.ink },
+  chipText: { fontSize: theme.font.md, fontWeight: '700', color: theme.palette.ink },
+  chipTextOn: { color: '#fff' },
+  apply: { backgroundColor: theme.colors.primary, borderRadius: theme.radius.lg, minHeight: 54, alignItems: 'center', justifyContent: 'center' },
+  applyText: { color: '#fff', fontWeight: '800', fontSize: theme.font.lg },
   listTitle: { fontFamily: theme.fontFamily.display, fontSize: theme.font.xl, fontWeight: '800', color: theme.palette.ink, letterSpacing: -0.6 },
   search: {
     flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 12, paddingRight: 10, minHeight: 46,
