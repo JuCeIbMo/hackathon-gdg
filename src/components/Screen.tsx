@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-/** Contenedor con título para pantallas simples (mapa, favoritos, perfil). */
+/** Contenedor con título para pantallas simples (mapa, perfil). */
 export function Screen({ title, children }: { title: string; children: React.ReactNode }) {
   const insets = useSafeAreaInsets();
   return (

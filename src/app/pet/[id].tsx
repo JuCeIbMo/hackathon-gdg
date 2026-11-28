@@ -6,7 +6,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getPetCard, deletePet, resolvePet } from '@/api/pets';
-import { isFavorite, toggleFavorite } from '@/api/favorites';
 import { requireAuth, useAuth } from '@/auth/AuthProvider';
 import { Button } from '@/components/Button';
 import { ModalSheet } from '@/components/ModalSheet';
@@ -37,17 +36,6 @@ export default function PetDetail() {
 
   const pet = useQuery({ queryKey: ['pet', id], queryFn: () => getPetCard(id) });
   const sightings = useQuery({ queryKey: ['sightings', id], queryFn: () => listSightings(id), enabled: pet.data?.status === 'lost' });
-  const fav = useQuery({ queryKey: ['fav', id, session?.user.id], queryFn: () => isFavorite(id), enabled: !!session });
-
-  const toggle = useMutation({
-    mutationFn: () => toggleFavorite(id),
-    onSuccess: (now) => {
-      qc.setQueryData(['fav', id, session?.user.id], now);
-      qc.invalidateQueries({ queryKey: ['favorites'] });
-      flash(now ? 'Guardado en favoritos' : 'Quitado de favoritos');
-    },
-    onError: () => flash('No pudimos actualizar tus favoritos.'),
-  });
   const resolve = useMutation({
     mutationFn: (r: ResolutionType) => resolvePet(id, r),
     onSuccess: () => {
@@ -203,13 +191,6 @@ export default function PetDetail() {
 
           <View style={s.actions}>
             <Button variant="outline" icon="share-social-outline" label="Compartir publicación" onPress={share} />
-            <Button
-              variant="outline"
-              icon={fav.data ? 'heart' : 'heart-outline'}
-              label={fav.data ? 'Guardado en favoritos' : 'Guardar en favoritos'}
-              busy={toggle.isPending}
-              onPress={() => requireAuth(router, session, `/pet/${id}`) && toggle.mutate()}
-            />
             {p.lat !== null && p.lng !== null && (
               <Button variant="outline" icon="map-outline" label="Ver ubicación en Google Maps" onPress={() => Linking.openURL(mapsUrl(p.lat as number, p.lng as number))} />
             )}
