@@ -24,10 +24,10 @@ async function newUser(browser: Browser, geo: { latitude: number; longitude: num
 
 async function login(page: Page, email: string) {
   await page.goto('/login');
-  await page.getByPlaceholder('Correo electrónico').fill(email);
-  await page.getByPlaceholder('Contraseña (mínimo 6 caracteres)').fill(PASSWORD);
+  await page.getByLabel('Correo electrónico').fill(email);
+  await page.getByLabel('Contraseña').fill(PASSWORD);
   await page.getByText('Entrar', { exact: true }).last().click();
-  await expect(page.getByPlaceholder('Correo electrónico')).toBeHidden();
+  await expect(page.getByLabel('Correo electrónico')).toBeHidden();
 }
 
 async function pickPhoto(page: Page, buttonText: string) {

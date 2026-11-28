@@ -71,7 +71,7 @@ export function AlertSettings({ profile, onSaved }: Props) {
           value={enabled}
           onValueChange={toggle}
           accessibilityLabel="Alertas de mascotas perdidas cerca de mí"
-          trackColor={{ true: theme.colors.primary, false: '#D1D5DB' }}
+          trackColor={{ true: theme.colors.primary, false: theme.palette.line }}
         />
       </View>
       {enabled && (
@@ -109,15 +109,15 @@ export function AlertSettings({ profile, onSaved }: Props) {
 }
 
 const s = StyleSheet.create({
-  card: { backgroundColor: '#fff', borderRadius: 14, borderWidth: 1, borderColor: '#F0F0F0', padding: 14, gap: 10 },
+  card: { backgroundColor: '#fff', borderRadius: 14, borderWidth: 1, borderColor: theme.palette.line, padding: 14, gap: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  title: { flex: 1, fontSize: 15, fontWeight: '700', color: '#111827' },
-  label: { fontSize: 13, fontWeight: '700', color: '#374151', marginTop: 4 },
-  hint: { fontSize: 13, color: '#6B7280' },
+  title: { flex: 1, fontSize: 15, fontWeight: '700', color: theme.palette.ink },
+  label: { fontSize: 13, fontWeight: '700', color: theme.palette.ink, marginTop: 4 },
+  hint: { fontSize: 13, color: theme.palette.inkSoft },
   radii: { flexDirection: 'row', gap: 8 },
-  radius: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 12, borderWidth: 1, borderColor: '#E5E7EB', backgroundColor: '#fff' },
+  radius: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 12, borderWidth: 1, borderColor: theme.palette.line, backgroundColor: '#fff' },
   radiusOn: { backgroundColor: theme.colors.primary, borderColor: theme.colors.primary },
-  radiusText: { fontSize: 15, fontWeight: '700', color: '#374151' },
+  radiusText: { fontSize: 15, fontWeight: '700', color: theme.palette.ink },
   radiusTextOn: { color: '#fff' },
   error: { color: theme.colors.lost, fontSize: 13 },
 });

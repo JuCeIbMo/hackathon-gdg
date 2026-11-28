@@ -6,6 +6,8 @@ import type { PetCard as PetCardType } from '@/types';
 import { SPECIES_LABEL, STATUS_COLOR, STATUS_LABEL } from '@/lib/labels';
 import { formatDistance } from '@/lib/geo';
 import { timeAgo } from '@/lib/time';
+import { Badge } from '@/components/ui/Badge';
+import { ShareButton } from '@/components/ui/ShareButton';
 import { theme } from '@/theme';
 
 type Props = { pet: PetCardType; distanceKm?: number };
@@ -24,11 +26,14 @@ export function PetCard({ pet, distanceKm }: Props) {
           <Image source={{ uri: pet.cover_url }} style={s.photo} contentFit="cover" transition={200} />
         ) : (
           <View style={[s.photo, s.noPhoto]}>
-            <Ionicons name="paw" size={48} color="#D1D5DB" />
+            <Ionicons name="paw" size={56} color="#E5D8CC" />
           </View>
         )}
-        <View style={[s.badge, { backgroundColor: color }]}>
-          <Text style={s.badgeText}>{STATUS_LABEL[pet.status]}</Text>
+        <View style={s.badgeSlot}>
+          <Badge label={STATUS_LABEL[pet.status]} color={color} onPhoto />
+        </View>
+        <View style={s.shareSlot}>
+          <ShareButton pet={pet} compact />
         </View>
         {distanceKm !== undefined && (
           <View style={s.distance}>
@@ -43,17 +48,19 @@ export function PetCard({ pet, distanceKm }: Props) {
           <Text style={s.species}>{SPECIES_LABEL[pet.species]}</Text>
         </View>
         <View style={s.row}>
-          <Ionicons name="location-outline" size={15} color="#6B7280" />
+          <Ionicons name="location-outline" size={16} color={theme.palette.muted} />
           <Text style={s.meta} numberOfLines={1}>{pet.location_text}</Text>
         </View>
         <View style={s.footer}>
-          <Text style={s.owner} numberOfLines={1}>Publicado por {pet.owner_name}</Text>
-          {pet.owner_verified && (
-            <View style={s.verified}>
-              <Ionicons name="checkmark-circle" size={13} color={theme.colors.found} />
-              <Text style={s.verifiedText}>Verificado</Text>
-            </View>
-          )}
+          <View style={s.ownerWrap}>
+            <Text style={s.owner} numberOfLines={1}>Publicado por {pet.owner_name}</Text>
+            {pet.owner_verified && (
+              <View style={s.verified}>
+                <Ionicons name="checkmark-circle" size={14} color={theme.colors.found} />
+                <Text style={s.verifiedText}>Verificado</Text>
+              </View>
+            )}
+          </View>
           <Text style={s.time}>{timeAgo(pet.created_at)}</Text>
         </View>
       </View>
@@ -63,36 +70,36 @@ export function PetCard({ pet, distanceKm }: Props) {
 
 const s = StyleSheet.create({
   card: {
-    backgroundColor: '#fff',
-    borderRadius: 16,
+    backgroundColor: theme.palette.surface,
+    borderRadius: theme.radius.xl,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: '#F0F0F0',
-    shadowColor: '#000',
-    shadowOpacity: 0.06,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 2,
+    borderColor: theme.palette.line,
+    ...theme.shadow.soft,
   },
   photoWrap: { position: 'relative' },
-  photo: { width: '100%', aspectRatio: 16 / 10, backgroundColor: '#F3F4F6' },
+  photo: { width: '100%', aspectRatio: 4 / 3, backgroundColor: '#F3EBE2' },
   noPhoto: { alignItems: 'center', justifyContent: 'center' },
-  badge: { position: 'absolute', top: 12, left: 12, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 },
-  badgeText: { color: '#fff', fontSize: 12, fontWeight: '700' },
+  shareSlot: { position: 'absolute', right: 12, bottom: 12 },
+  badgeSlot: { position: 'absolute', top: 12, left: 12 },
   distance: {
     position: 'absolute', top: 12, right: 12, flexDirection: 'row', alignItems: 'center', gap: 4,
-    backgroundColor: 'rgba(17,24,39,0.7)', paddingHorizontal: 9, paddingVertical: 5, borderRadius: 999,
+    backgroundColor: 'rgba(31,22,17,0.78)', paddingHorizontal: 10, paddingVertical: 5, borderRadius: theme.radius.pill,
   },
-  distanceText: { color: '#fff', fontSize: 12, fontWeight: '600' },
-  body: { padding: 14, gap: 6 },
+  distanceText: { color: '#fff', fontSize: theme.font.xs, fontWeight: '700' },
+  body: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 14, gap: 6 },
   titleRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 },
-  name: { flex: 1, fontSize: 18, fontWeight: '700', color: '#111827' },
-  species: { fontSize: 13, color: '#6B7280' },
+  name: { flex: 1, fontFamily: theme.fontFamily.display, fontSize: theme.font.xl, fontWeight: '700', color: theme.palette.ink, letterSpacing: -0.3 },
+  species: { fontSize: theme.font.sm, fontWeight: '700', color: theme.palette.primaryDark, textTransform: 'uppercase', letterSpacing: 0.6 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  meta: { flex: 1, fontSize: 14, color: '#4B5563' },
-  footer: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
-  owner: { flexShrink: 1, fontSize: 12, color: '#6B7280' },
-  verified: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  verifiedText: { fontSize: 12, color: theme.colors.found, fontWeight: '600' },
-  time: { marginLeft: 'auto', fontSize: 12, color: '#9CA3AF' },
+  meta: { flex: 1, fontSize: theme.font.md, color: theme.palette.inkSoft },
+  footer: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8,
+    marginTop: 8, paddingTop: 12, borderTopWidth: 1, borderTopColor: theme.palette.line,
+  },
+  ownerWrap: { flex: 1, gap: 2 },
+  owner: { fontSize: theme.font.sm, color: theme.palette.inkSoft },
+  verified: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  verifiedText: { fontSize: theme.font.xs, color: '#15803D', fontWeight: '700' },
+  time: { fontSize: theme.font.xs, color: theme.palette.muted },
 });

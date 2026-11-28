@@ -22,7 +22,7 @@ export default function MyPets() {
     <View style={[s.root, { paddingTop: insets.top + 8 }]}>
       <View style={s.header}>
         <Pressable accessibilityLabel="Volver" onPress={back} style={s.back}>
-          <Ionicons name="arrow-back" size={22} color="#111827" />
+          <Ionicons name="arrow-back" size={22} color={theme.palette.ink} />
         </Pressable>
         <Text style={s.title}>Mis publicaciones</Text>
       </View>
@@ -48,8 +48,8 @@ export default function MyPets() {
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#FAFAF9' },
+  root: { flex: 1, backgroundColor: theme.palette.canvas },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingBottom: 8 },
-  back: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#fff', borderWidth: 1, borderColor: '#E5E7EB', alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 22, fontWeight: '800', color: '#111827' },
+  back: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#fff', borderWidth: 1, borderColor: theme.palette.line, alignItems: 'center', justifyContent: 'center' },
+  title: { fontFamily: theme.fontFamily.display, fontSize: 22, fontWeight: '700', color: theme.palette.ink, letterSpacing: -0.4 },
 });

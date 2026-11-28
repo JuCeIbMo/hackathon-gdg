@@ -8,6 +8,8 @@ export type PetMapProps = {
   polyline?: LatLng[];
   /** Toque en una zona vacía del mapa. */
   onMapPress?: (p: LatLng) => void;
+  /** Pin resaltado (se agranda y queda encima). */
+  selectedId?: string | null;
   /** Zoom inicial (por defecto 14). */
   zoom?: number;
 };

@@ -81,6 +81,6 @@ const s = StyleSheet.create({
   buttons: { flexDirection: 'row', gap: 10 },
   btn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 13, borderRadius: 12, borderWidth: 1.5, borderStyle: 'dashed', borderColor: theme.colors.primary, backgroundColor: '#FFF7F2' },
   btnText: { color: theme.colors.primary, fontWeight: '700', fontSize: 15 },
-  hint: { fontSize: 12, color: '#9CA3AF' },
+  hint: { fontSize: 12, color: theme.palette.muted },
   error: { fontSize: 13, color: theme.colors.lost },
 });

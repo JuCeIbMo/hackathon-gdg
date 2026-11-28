@@ -37,10 +37,10 @@ export default function Notifications() {
     };
   }, [userId]);
 
-  if (loading) return <Screen title="Notificaciones"><ActivityIndicator style={{ marginTop: 40 }} color={theme.colors.primary} /></Screen>;
+  if (loading) return <Screen title="Notificaciones" backTo="/"><ActivityIndicator style={{ marginTop: 40 }} color={theme.colors.primary} /></Screen>;
   if (!session) {
     return (
-      <Screen title="Notificaciones">
+      <Screen title="Notificaciones" backTo="/">
         <SignInPrompt title="Tus notificaciones" hint="Inicia sesión para ver tus alertas." next="/notifications" />
       </Screen>
     );
@@ -58,7 +58,7 @@ export default function Notifications() {
   }
 
   return (
-    <Screen title="Notificaciones">
+    <Screen title="Notificaciones" backTo="/">
       {hasUnread && (
         <Pressable accessibilityRole="button" onPress={readAll} style={s.markAll}>
           <Text style={s.markAllText}>Marcar todas como leídas</Text>
@@ -102,8 +102,8 @@ const s = StyleSheet.create({
   list: { padding: 16, gap: 10, width: '100%', maxWidth: 520, alignSelf: 'center' },
   markAll: { alignSelf: 'flex-end', paddingHorizontal: 16, paddingBottom: 4 },
   markAllText: { color: theme.colors.primary, fontWeight: '700' },
-  row: { flexDirection: 'row', gap: 12, alignItems: 'center', backgroundColor: '#fff', borderRadius: 14, padding: 14, borderWidth: 1, borderColor: '#F0F0F0' },
+  row: { flexDirection: 'row', gap: 12, alignItems: 'center', backgroundColor: '#fff', borderRadius: 14, padding: 14, borderWidth: 1, borderColor: theme.palette.line },
   unread: { borderColor: theme.colors.primary, backgroundColor: '#FFF7F0' },
-  title: { fontSize: 15, fontWeight: '700', color: '#111827' },
-  body: { fontSize: 14, color: '#4B5563', marginTop: 2 },
+  title: { fontSize: 15, fontWeight: '700', color: theme.palette.ink },
+  body: { fontSize: 14, color: theme.palette.inkSoft, marginTop: 2 },
 });
