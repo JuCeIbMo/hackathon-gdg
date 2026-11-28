@@ -1,5 +1,5 @@
 begin;
-select plan(11);
+select plan(13);
 
 -- Usuarios de prueba (el trigger on_auth_user_created crea los perfiles)
 insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
@@ -51,10 +51,16 @@ select is_empty($$
   select * from public.favorites where user_id = '00000000-0000-0000-0000-0000000000a1'
 $$, 'no verificado no ve favoritos ajenos');
 
+select is_empty($$
+  select * from public.profiles where id = '00000000-0000-0000-0000-0000000000a1'
+$$, 'no verificado no lee el perfil (phone/email) de otro usuario');
+
 -- Anónimo
 reset role;
 set local role anon;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
+
+select is_empty($$ select * from public.profiles $$, 'anon no lee profiles');
 
 select cmp_ok((select count(*) from public.pet_cards), '>', 0::bigint, 'anon ve pet_cards');
 
